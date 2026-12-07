@@ -177,6 +177,8 @@ await run('mobile', { viewport: { width: 844, height: 390 }, deviceScaleFactor: 
     return { v: Math.round(WD.wolf.v), dx: Math.round(WD.wolf.x - x0), joyId: WD.joy.id };
   });
   check('REGRESSION: choosing eat also clears joystick', eatBug.v === 0 && Math.abs(eatBug.dx) < 10 && eatBug.joyId === null, eatBug);
+  // restore carry state for next test
+  await page.evaluate(() => { WD.wolf.carry = 'scrub'; });
   await page.evaluate(() => { H.place(2400 + 250, 2400 + 150, Math.PI); WD.step(1 / 60, 20); WD.cam.x = WD.wolf.x; WD.cam.y = WD.wolf.y; });
   await shot(page, '07-carry-home');
   const dl = await page.evaluate(() => { H.place(2400, 2400 + 140, -Math.PI / 2); H.stick(-Math.PI / 2, 0.6); WD.step(1 / 60, 60); H.release(); return { st: WD.state, k: WD.game.delivered, carry: WD.wolf.carry }; });
