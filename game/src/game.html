@@ -969,6 +969,7 @@ function tryCatch() {
       const chase = r.chaseD || 0; if (chase > life.tot.chase) life.tot.chase = chase;
       game.catchR = r; game.catchT = 3; W.v *= 0.2; W.dashT = 0; W.leapT = 0; game.flags.exhDone = true; game.stats.catches++;
       game.stats.catchHow[W.mode === 'leap' ? 'pounce' : r.state === EXHAUST ? 'exhaust' : 'dash']++;
+      hitStop = 0.07; cam.shake = 0.6; dustBurst(W.x, W.y, 8);
       SFX.catch(); setState('catch'); return;
     }
   }
@@ -978,6 +979,7 @@ function resolveCatch(choice) {
   if (choice === 'carry') { wolf.carry = r.type; game.flags.carried = true; }
   else { wolf.hunger = Math.min(HUNGER.max, wolf.hunger + HUNGER.eat); game.eaten++; life.tot.eaten++; SFX.eat(); }
   game.catchR = null;
+  joy.id = null; btnPtr.clear(); wolf.v = 0;
   setState('play');
 }
 
@@ -1161,7 +1163,8 @@ let life = null; // the whole run: age, stats, perks, family, carried-over hunge
 const game = { day: null, t: 0, delivered: 0, eaten: 0, quotaDone: false, keepHunting: false, flags: {}, catchR: null, catchT: 0, pounceR: null, sniffPulse: 9, hurtFlash: 0, ring: 0,
   night: null, evo: null, summary: null,
   stats: { stuck: 0, jukes: 0, log: [], catches: 0, catchHow: { pounce: 0, exhaust: 0, dash: 0 }, pounces: 0, escaped: 0, drops: 0, hops: 0, lionHunts: 0, hyenaHunts: 0 } };
-const cam = { x: DEN.x, y: DEN.y, s: 1, z: 1 };
+const cam = { x: DEN.x, y: DEN.y, s: 1, z: 1, shake: 0, sx: 0, sy: 0 };
+let hitStop = 0; // freeze frames on successful pounce
 const rings = []; // sound rings while running
 
 function newLife(wolfId) {
@@ -1326,6 +1329,12 @@ function emit(x, y, vx, vy, life_, kind, r) {
   p.x = x; p.y = y; p.z = kind === 0 ? 4 : kind === 3 ? 0 : 10; p.vz = kind === 0 ? 120 + Math.random() * 80 : kind === 1 ? 40 : kind === 3 ? 0 : 20;
   p.vx = vx; p.vy = vy; p.life = p.max = life_; p.kind = kind; p.r = r; p.a = Math.random() * TAU;
 }
+function dustBurst(x, y, n) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * TAU, sp = 30 + Math.random() * 60;
+    emit(x + (Math.random() - 0.5) * 30, y + (Math.random() - 0.5) * 20, Math.cos(a) * sp, Math.sin(a) * sp, 0.5 + Math.random() * 0.3, 2, 4 + Math.random() * 4);
+  }
+}
 function terrainFx(dt) {
   for (let i = 0; i < parts.length; i++) {
     const p = parts[i]; if (p.life <= 0) continue;
@@ -1423,8 +1432,8 @@ function updatePlay(dt) {
 const PAL = { outside: '#7E6A40', bank: '#B9A27A', mud: '#7D6C4E', shallow: '#7E9FA2', water: '#6A8C98', deep: '#4C6A76', waterHi: '#B4C8C8', shadow: 'rgba(40,30,15,0.30)', gold: '#E2B04A' };
 let time = 0;
 let vs = 1; // the scale the world is drawn at this frame
-const toSX = (x) => (x - cam.x) * vs + vw / 2;
-const toSY = (y) => (y - cam.y) * vs * ISO + vh / 2;
+const toSX = (x) => (x - cam.x) * vs + vw / 2 + cam.sx;
+const toSY = (y) => (y - cam.y) * vs * ISO + vh / 2 + cam.sy;
 
 function resize() {
   vw = window.innerWidth; vh = window.innerHeight;
@@ -1672,11 +1681,21 @@ function drawHowl() {
 
 function updateCamera(dt) {
   const W = wolf, running = W.mode === 'run' || W.mode === 'dash' || W.mode === 'leap';
-  let tx = W.x + Math.cos(W.a) * W.v * 0.45, ty = W.y + Math.sin(W.a) * W.v * 0.45;
+  // Look-ahead: lead the camera in the direction of movement, scaled by velocity
+  const lookDist = W.v * 0.55;
+  let tx = W.x + Math.cos(W.a) * lookDist, ty = W.y + Math.sin(W.a) * lookDist;
   if (state === 'night') { tx = DEN.x; ty = DEN.y + 40; }
-  const k = damp(state === 'play' ? 3.2 : 2, dt);
+  // Frame-rate independent lerp: ~0.1-0.15 per frame at 60 fps for smooth follow
+  const k = damp(state === 'play' ? (running ? 4.5 : 6) : 2, dt);
   cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
-  cam.z += ((state === 'night' ? 1.35 : running ? 0.92 : 1) - cam.z) * damp(1.4, dt); // ease out a little at speed, in at night
+  // Apply screen shake
+  if (cam.shake > 0) {
+    const shakeAmt = cam.shake * 8;
+    cam.sx = (Math.random() - 0.5) * shakeAmt; cam.sy = (Math.random() - 0.5) * shakeAmt;
+    cam.shake -= dt * 12;
+    if (cam.shake < 0) cam.shake = 0;
+  } else { cam.sx = 0; cam.sy = 0; }
+  cam.z += ((state === 'night' ? 1.35 : running ? 0.92 : 1) - cam.z) * damp(1.4, dt);
 }
 const drawList = [];
 function renderWorld() {
@@ -1984,7 +2003,7 @@ function renderScreen() {
     };
     const langBtn = (l, label) => `<button class="chip${lang === l ? ' on' : ''}" data-act="lang" data-lang="${l}">${label}</button>`;
     const best = save.best ? `<div class="best">${t('best', { y: save.best.years, n: save.best.delivered })}</div>` : '';
-    h = `<div class="screen" id="title" style="background-image:url(${ASSETS.cover})">
+    h = `<div class="screen" id="title"${ASSETS.cover ? ` style="background-image:url(${ASSETS.cover})"` : ''}>
       <div class="ttop"><div class="logo"><h1>${t('title')}</h1><div class="sub">${t('subtitle')}</div>${best}</div>
       <div class="opts">${langBtn('zh', '中文')}${langBtn('en', 'EN')}${langBtn('ja', '日本語')}<button class="chip" data-act="mute">${t('sound')}: ${save.mute ? t('off') : t('on')}</button></div></div>
       <div class="diffrow"><span>${t('diffTitle')}</span>${DIFF_IDS.map((d) => `<button class="chip${(save.diff || 'easy') === d ? ' on' : ''}" data-act="diff" data-d="${d}">${t('diff_' + d)}</button>`).join('')}<em>${t('diffd_' + (save.diff || 'easy'))}</em></div>
@@ -2098,7 +2117,9 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; time += dt;
   if (toastTimer > 0) { toastTimer -= dt; if (toastTimer <= 0) hideToast(); }
   applyHint();
-  if (state === 'play') updatePlay(dt);
+  // Hit-stop: freeze game updates briefly on impact
+  if (hitStop > 0) { hitStop -= dt; if (hitStop < 0) hitStop = 0; }
+  if (state === 'play' && hitStop <= 0) updatePlay(dt);
   else if (state === 'catch') {
     game.catchT -= dt;
     const bar = document.getElementById('catchTimer'); if (bar) bar.style.width = clamp(game.catchT / 3, 0, 1) * 100 + '%';
