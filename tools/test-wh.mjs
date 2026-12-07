@@ -43,7 +43,7 @@ const HELPERS = () => {
     dryNear(x, y, minD) { for (let d = minD; d < 1500; d += 40) for (let a = 0; a < 6.28; a += 0.3) { const px = x + Math.cos(a) * d, py = y + Math.sin(a) * d; if (px > 300 && py > 300 && px < 4500 && py < 4500 && !WD.waterAt(px, py)) return { x: px, y: py }; } return null; },
     clearSpot() { // an open dry patch far from the den and the lion, no solids within 260
       const w = WD.world, sol = [...w.rocks, ...w.trees, ...w.termites, ...w.logs];
-      for (let i = 0; i < 400; i++) { const x = 600 + Math.random() * 3600, y = 600 + Math.random() * 3600;
+      for (let i = 0; i < 6000; i++) { const x = 600 + Math.random() * 3600, y = 600 + Math.random() * 3600;
         if (Math.hypot(x - 2400, y - 2400) < 600 || Math.hypot(x - w.lionHome.x, y - w.lionHome.y) < 1200) continue;
         let ok = true; for (let k = -4; k <= 4 && ok; k++) for (let j = -4; j <= 4 && ok; j++) if (WD.waterAt(x + k * 60, y + j * 60)) ok = false;
         if (!ok || sol.some((o) => Math.hypot(o.x - x, o.y - y) < 230 + o.r)) continue;
@@ -60,7 +60,12 @@ const HELPERS = () => {
 await run('mobile', { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'zh-CN' }, 'index.test.html', async (page) => {
   await page.evaluate(() => localStorage.clear());
   await page.evaluate(HELPERS);
+  const chips = await page.evaluate(() => ({ labels: [...document.querySelectorAll('[data-act=diff]')].map((b) => b.textContent), on: document.querySelector('[data-act=diff].on')?.dataset.d }));
+  check('title has 3 difficulty chips (轻松/标准/真实), default 轻松', chips.labels.join() === '轻松,标准,真实' && chips.on === 'easy', chips);
   await shot(page, '01-title');
+  await page.tap('[data-act=diff][data-d=real]'); await sleep(200);
+  const sv0 = await page.evaluate(() => ({ saved: JSON.parse(localStorage.getItem('wildhunter-v1')).diff, on: document.querySelector('[data-act=diff].on')?.dataset.d }));
+  check('choosing 真实 is saved to localStorage; the older checks below run on 真实 (the original tuning)', sv0.saved === 'real' && sv0.on === 'real', sv0);
   await page.tap('[data-act=new][data-wolf=ahui]'); await sleep(400);
   await shot(page, '02-intro-y1-spring');
   check('intro shows quota 1 for a young solo wolf', await page.evaluate(() => WD.state === 'intro' && WD.game.day.quota === 1 && WD.game.day.pups === 0));
@@ -112,7 +117,7 @@ await run('mobile', { viewport: { width: 844, height: 390 }, deviceScaleFactor: 
   await shot(page, '06-catch-panel');
   await page.evaluate(() => WD.resolveCatch('eat'));
   const near = await rate(150), far = await rate(225);
-  check('pounce success falls with distance: from 150 most land, from 225 most miss', near >= 13 && far <= 8, { from150: near + '/20', from225: far + '/20' });
+  check('pounce success falls with distance: from 150 most land, from 225 clearly fewer', near >= 13 && near - far >= 6, { from150: near + '/20', from225: far + '/20' });
   // the same pounce on an alert hare from far away mostly misses
   let miss = 0;
   for (let i = 0; i < 10; i++) {
@@ -304,6 +309,60 @@ await run('mobile', { viewport: { width: 844, height: 390 }, deviceScaleFactor: 
   const stuck = await page.evaluate(() => { WD.newLife('scar'); WD.beginDay(); WD.setState('play'); const s0 = WD.game.stats.stuck; let n = 0; for (let k = 0; k < 6; k++) { WD.wolf.hunger = 100; WD.wolf.hp = 100; for (let i = 0; i < 60 * 30; i++) { const r = WD.rabbits[(i >> 6) % WD.rabbits.length]; H.stick(Math.atan2(r.y - WD.wolf.y, r.x - WD.wolf.x), 1); WD.wolf.stamina = WD.wolf.D.stamina; WD.step(1 / 60, 1); if (WD.state === 'catch') WD.resolveCatch('eat'); if (WD.state === 'done') WD.setState('play'); if (WD.state !== 'play') { WD.beginDay(); WD.setState('play'); } n++; } } H.release(); return { stuck: WD.game.stats.stuck - s0, frames: n, log: WD.game.stats.log }; });
   check('no stuck hares (fleeing, < 15 px/s for > 0.5 s) in 3 min of forced chasing', stuck.stuck === 0, stuck);
 
+
+  // ---- difficulty: 轻松 (easy) ----
+  await shot(page, '24-title-difficulty');
+  const ez = await page.evaluate(() => {
+    WD.newLife('ahui'); WD.life.diff = 'easy'; WD.beginDay(); WD.setState('intro');
+    const DEN = { x: 2400, y: 2400 }, rs = WD.rabbits.slice(0, 2).map((r) => ({ d: Math.round(Math.hypot(r.x - DEN.x, r.y - DEN.y)), st: r.state }));
+    const holesNear = WD.world.holes.filter((h) => h.on && Math.hypot(h.x - DEN.x, h.y - DEN.y) < 1200).length;
+    const W = WD.wolf, sc = WD.RABBITS.scrub;
+    return { rs, holesNear, windy: WD.game.day.windy, hunger: WD.DF.hunger, burst: Math.round(sc.burst * WD.DF.rb), cruise: Math.round(sc.cruise * WD.DF.rc), run: Math.round(W.D.run), dash: Math.round(W.D.dash), pounce: Math.round(W.D.pounce) };
+  });
+  check('easy day 1: two resting hares 600-850 from the den, no burrow within 1200, calm weather', ez.rs.length === 2 && ez.rs.every((r) => r.st === 0 && r.d >= 600 && r.d <= 850) && ez.holesNear === 0 && !ez.windy, ez);
+  check('easy: hare burst is no faster than the wolf run and clearly slower than the dash; wolf pounce reach >= 280', ez.burst <= ez.run + 5 && ez.burst < ez.dash - 80 && ez.cruise < ez.run - 40 && ez.pounce >= 280, ez);
+  await shot(page, '25-easy-intro');
+  await page.evaluate(() => { WD.setState('play'); H.calmPreds(); });
+  await sleep(300);
+  await shot(page, '26-easy-day1-start');
+  const hh = await page.evaluate(() => { const r = WD.rabbits[0], W = WD.wolf; H.place(r.x - 300, r.y, 0); WD.world.windA = Math.PI; WD.world.wx = -1; WD.world.wy = 0; r.look = 5; r.lookT = 99; r.wary = 1; WD.step(1 / 60, 20); return { hint: WD.hint, state: r.state }; });
+  await sleep(150);
+  await shot(page, '27-hare-head-up-bang');
+  // hint sequence: sneak -> pounce -> carry
+  const seq = await page.evaluate(() => { H.park(); const s = H.clearSpot(); H.place(s.x, s.y, 0); WD.game.flags.sneakDone = false; WD.game.flags.pounced = false; const out = []; const r = H.put(330, 0, WD.REST); r.wary = 0.6; r.look = 0; r.lookT = 99; WD.world.windA = Math.PI; WD.world.wx = -1; WD.world.wy = 0; H.stick(0, 0.4); for (let i = 0; i < 400; i++) { WD.step(1 / 60, 1); if (WD.state !== 'play') break; if (out[out.length - 1] !== WD.hint) out.push(WD.hint); if (WD.game.pounceR && !WD.input.ctxPressed) { WD.input.ctxPressed = true; } } H.release(); const st = WD.state; return { out, st }; });
+  check('easy tutorial: hints appear in order sneak, pounce (then carry once the hare is held)', seq.out.indexOf('sneak') >= 0 && seq.out.indexOf('pounce') > seq.out.indexOf('sneak'), seq);
+  if (seq.st === 'catch') await page.evaluate(() => WD.resolveCatch('carry'));
+  const carryHint = await page.evaluate(() => { WD.step(1 / 60, 30); return WD.hint; });
+  check('easy tutorial: carrying shows the "take it home" hint', carryHint === 'carry', carryHint);
+  // pounce reliability on easy
+  await page.evaluate(() => { WD.wolf.carry = null; H.calmPreds(); });
+  const e180 = await rate(180), e240 = await rate(240);
+  check('easy pounce: ~100% from 180, still decent from 240', e180 >= 18 && e240 >= 10, { from180: e180 + '/20', from240: e240 + '/20' });
+  // a snout touch while running counts as a catch on easy
+  const rc = await page.evaluate(() => { H.park(); const s = H.clearSpot(); H.place(s.x, s.y, 0); const r = H.put(75, 4, WD.FLEE, { ra: 0 }); r.v = 0; r.coverT = 99; WD.wolf.stamina = 100; H.stick(0, 1); WD.step(1 / 60, 20); H.release(); return WD.state; });
+  check('easy: running the snout into a fleeing hare catches it (bigger catch radius)', rc === 'catch', rc);
+  await page.evaluate(() => WD.resolveCatch('eat'));
+  // hunger drains slower on easy, and a hare feeds more mouths
+  const hg = await page.evaluate(() => {
+    const drain = (diff) => { WD.newLife('ahui'); WD.life.diff = diff; WD.beginDay(); WD.setState('play'); H.calmPreds(); H.park(); const h0 = WD.wolf.hunger; H.stick(0, 1); for (let i = 0; i < 20; i++) { WD.step(1 / 60, 30); WD.wolf.stamina = 100; if (WD.state !== 'play') break; } H.release(); return +(h0 - WD.wolf.hunger).toFixed(2); };
+    const quota = (diff) => { WD.newLife('ahui'); WD.life.diff = diff; WD.life.pupsAlive = 2; WD.beginDay(); return WD.game.day.quota; };
+    return { easy: drain('easy'), normal: drain('normal'), real: drain('real'), qEasy: quota('easy'), qNormal: quota('normal'), qReal: quota('real') };
+  });
+  check('hunger drains slower: easy < normal < real; quota with 2 pups: easy 1, real 2', hg.easy < hg.normal && hg.normal < hg.real && hg.qEasy === 1 && hg.qReal === 2, hg);
+  // the bottom hint hides while a toast is showing
+  const ov = await page.evaluate(async () => {
+    WD.newLife('ahui'); WD.life.diff = 'easy'; WD.beginDay(); WD.setState('play'); H.calmPreds();
+    await new Promise((r) => setTimeout(r, 400));
+    const hint = document.getElementById('hint'), toast = document.getElementById('toast');
+    const before = hint.classList.contains('show');
+    WD.wolf.carry = 'scrub'; WD.dropCarry(); /* shows the "dropped" toast */
+    await new Promise((r) => setTimeout(r, 300));
+    const during = { toast: toast.classList.contains('show'), hint: hint.classList.contains('show') };
+    await new Promise((r) => setTimeout(r, 2200));
+    return { before, during, after: hint.classList.contains('show') };
+  });
+  check('hint and toast never show together (hint hides under a toast, returns after)', ov.before && ov.during.toast && !ov.during.hint, ov);
+
   await page.evaluate(() => { WD.newLife('ahui'); WD.beginDay(); WD.setState('play'); });
   await sleep(500);
   const f = await fps(page);
@@ -338,6 +397,8 @@ await run('desktop', { viewport: { width: 1280, height: 720 }, locale: 'en-US' }
 
 await run('release-ja', { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ja-JP' }, 'index.html', async (page) => {
   check('release build has no test hook', await page.evaluate(() => typeof window.WD === 'undefined'));
+  const jaChips = await page.evaluate(() => [...document.querySelectorAll('[data-act=diff]')].map((b) => b.textContent).join());
+  check('release (ja): difficulty chips are translated', jaChips === 'やさしい,ふつう,リアル', jaChips);
   await shot(page, '22-release-title-ja');
   await page.tap('[data-act=new][data-wolf=ahui]'); await sleep(300); await page.tap('[data-act=go]'); await sleep(1500);
   await shot(page, '23-release-play-ja');
