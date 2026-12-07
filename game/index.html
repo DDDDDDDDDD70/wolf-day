@@ -29,6 +29,7 @@ body{font-family:system-ui,-apple-system,"PingFang SC","Hiragino Sans","Noto San
 .opts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .chip{font:inherit;font-size:14px;font-weight:800;border:1px solid rgba(241,232,214,.25);border-radius:999px;padding:7px 12px;background:rgba(30,25,18,.72);color:#E9DEC6;cursor:pointer}
 .chip.on{background:#E9DEC6;color:#2E261A}
+.diffrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:0 14px;color:#E9DEC6;font-size:13px;font-weight:800;text-shadow:0 1px 3px #000}.diffrow em{font-style:normal;font-weight:600;opacity:.85;flex:1 1 160px}
 .cards{display:flex;gap:14px;justify-content:center;align-items:stretch}
 .card{background:rgba(30,25,18,.84);border:1px solid rgba(241,232,214,.16);border-radius:14px;padding:10px 12px;width:min(390px,45vw);box-sizing:border-box;display:flex;flex-direction:column;gap:4px;box-shadow:0 8px 20px rgba(0,0,0,.3)}
 .card .row{display:flex;gap:10px;align-items:center}
@@ -142,6 +143,15 @@ const RABBITS = {
   longear: { rest: 'hare_rest', pant: 'hare_pant', run: ['hare_runA', 'hare_runB'], burst: 400, cruise: 290, turn: 5, stamina: 200, drain: 13, regen: 12, r: 14, zig: 0.45, len: 70, juke: 0.45, ears: 1.25 },
   cunning: { rest: 'jumpy_rest', pant: 'jumpy_pant', run: ['jumpy_runA', 'jumpy_runB'], burst: 370, cruise: 275, turn: 10, stamina: 130, drain: 14, regen: 16, r: 12, zig: 0.85, len: 62, juke: 0.85, hop: true, ears: 1.0 },
 };
+// Difficulty. real = the original tuning. Rabbit speed/stamina/detection scale down, the wolf's pounce and catch reach scale up, hunger drains slower.
+const DIFFS = {
+  easy:   { rb: 0.78, rc: 0.80, rst: 0.55, det: 0.80, sneakDet: 0.75, wind: 0.6, lookGap: 2.4, lookMul: 1.3, pr: 1.3, pfov: 1.15, psp: 1.4, react: 2.2, catchR: 2.2, runCatch: true, hunger: 0.55, half: true, missLimit: 3, dmg: 0.7, tut: true, safeHoles: 1200 },
+  normal: { rb: 0.92, rc: 0.92, rst: 0.85, det: 0.95, sneakDet: 0.95, wind: 0.5, lookGap: 1.4, lookMul: 1.5, pr: 1.1, pfov: 1.05, psp: 1.15, react: 1.2, catchR: 1.3, runCatch: false, hunger: 0.8, half: false, missLimit: 2, dmg: 0.85, tut: true, safeHoles: 900 },
+  real:   { rb: 1, rc: 1, rst: 1, det: 1, sneakDet: 1, wind: 0.45, lookGap: 1, lookMul: 1.7, pr: 1, pfov: 1, psp: 1, react: 1, catchR: 1, runCatch: false, hunger: 1, half: false, missLimit: 2, dmg: 1, tut: false, safeHoles: 0 },
+};
+const DIFF_IDS = ['easy', 'normal', 'real'];
+let DF = DIFFS.easy;
+const setDiff = (id) => { DF = DIFFS[id] || DIFFS.easy; };
 const DETECT = { idle: 140, sneak: 310, run: 480, dash: 560, leap: 300, swim: 140, bushMul: 0.55 };
 // Wind: scent drifts downwind. Wolf smells x(1 + smell·cos); rabbits notice the wolf x(1 + rabbit·cos) when it is upwind.
 const WIND = { smell: 0.6, rabbit: 0.45, windySmell: 1.55, drift: 0.012, windyDrift: 0.09 };
@@ -167,6 +177,7 @@ const ready = (im) => im && im.complete && im.naturalWidth > 0;
 /* ===================== 2. I18N ===================== */
 const STR = {
   zh: {
+    diffTitle: '难度', diff_easy: '轻松', diff_normal: '标准', diff_real: '真实', diffd_easy: '兔子容易抓，饿得慢，适合第一次玩', diffd_normal: '兔子更机警，需要潜行和风向', diffd_real: '尽量贴近真实草原：兔子很快，也很警觉',
     title: '荒野猎手', subtitle: '草原轮回 · 金狼的一生', sound: '声音', on: '开', off: '关',
     w_scar: '疤脸', w_ahui: '阿灰',
     wd_scar: '公金狼。眼力好、看得远，鼻子一般；体力足，转身慢。',
@@ -209,6 +220,7 @@ const STR = {
     rotate: '请把手机横过来玩', sight: '视觉', smell: '嗅觉', cone: '视野锥', year: '第 {y} 年',
   },
   en: {
+    diffTitle: 'Difficulty', diff_easy: 'Easy', diff_normal: 'Standard', diff_real: 'Realistic', diffd_easy: 'Slower hares, slower hunger. Good for a first run', diffd_normal: 'Warier hares: sneak and use the wind', diffd_real: 'As close to the real savanna as it gets: fast, wary hares',
     title: 'Wild Hunter', subtitle: 'Savanna Cycle · A Golden Wolf\u2019s Life', sound: 'Sound', on: 'On', off: 'Off',
     w_scar: 'Scarface', w_ahui: 'Ahui',
     wd_scar: 'Male golden wolf. Sharp long-range eyes, average nose. Big stamina, slow turns.',
@@ -251,6 +263,7 @@ const STR = {
     rotate: 'Please rotate your phone to landscape', sight: 'Sight', smell: 'Smell', cone: 'View cone', year: 'Year {y}',
   },
   ja: {
+    diffTitle: '難易度', diff_easy: 'やさしい', diff_normal: 'ふつう', diff_real: 'リアル', diffd_easy: 'ウサギは遅め、空腹もゆっくり。初めてに', diffd_normal: 'ウサギは用心深い。忍び足と風向きが大事', diffd_real: '本物のサバンナに近い：速くて用心深い',
     title: '荒野のハンター', subtitle: 'サバンナの輪廻 · キンイロオオカミの一生', sound: 'サウンド', on: 'オン', off: 'オフ',
     w_scar: 'キズアト', w_ahui: 'アーホイ',
     wd_scar: 'オスのキンイロオオカミ。目がよく遠くまで見えるが、鼻はふつう。スタミナが多く、曲がるのが苦手。',
@@ -315,7 +328,7 @@ function segDist(px, py, ax, ay, bx, by) {
 }
 
 const SAVE_KEY = 'wildhunter-v1';
-const save = { lang: null, mute: false, cone: true, best: null, life: null };
+const save = { lang: null, mute: false, cone: true, best: null, life: null, diff: 'easy' };
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s) Object.assign(save, s); } catch (e) { /* storage blocked */ } }
 function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* storage blocked */ } }
 
@@ -596,7 +609,7 @@ function deriveWolf(L) {
     stamina: B.stamina * m('end') * age, regenWalk: B.regenWalk * m('end') * age, regenIdle: B.regenIdle * m('end') * age,
     hungerMul: B.hungerMul * (has('thrift') ? 0.85 : 1),
     smell: B.smell * m('sml'), nose: has('nose') ? 1.3 : 1,
-    pounce: POUNCE.range * m('bst') * age * (has('ambush') ? 1.3 : 1),
+    pounce: POUNCE.range * DF.pr * m('bst') * age * (has('ambush') ? 1.3 : 1),
     quiet: has('quiet') ? 0.75 : 1,
   };
 }
@@ -655,9 +668,9 @@ function useContext() {
 }
 function startPounce(r) {
   const W = wolf, d = Math.hypot(r.x - W.x, r.y - W.y);
-  W.a = Math.atan2(r.y - W.y, r.x - W.x); W.leapDur = W.leapT = Math.min(POUNCE.maxT, (d + 20) / POUNCE.speed); W.v = POUNCE.speed;
+  W.a = Math.atan2(r.y - W.y, r.x - W.x); W.leapDur = W.leapT = Math.min(POUNCE.maxT, (d + 20) / (POUNCE.speed * DF.psp)); W.v = POUNCE.speed * DF.psp;
   W.leapCD = POUNCE.cooldown; W.stamina = Math.max(0, W.stamina - POUNCE.cost); W.hunger -= HUNGER.pounce;
-  r.reactT = r.state === REST ? POUNCE.react[0] + Math.random() * (POUNCE.react[1] - POUNCE.react[0]) : POUNCE.react[2];
+  r.reactT = (r.state === REST ? POUNCE.react[0] + Math.random() * (POUNCE.react[1] - POUNCE.react[0]) : POUNCE.react[2]) * DF.react;
   game.flags.pounced = true; game.stats.pounces++; SFX.pounce();
 }
 function dropCarry() {
@@ -691,7 +704,7 @@ function updateWolf(dt) {
   if (mag > 0.08 && W.leapT <= 0) W.a = turnToward(W.a, Math.atan2(input.y, input.x), turnRate * dt);
 
   let target = 0, mode = 'idle';
-  if (W.leapT > 0) { W.leapT -= dt; target = POUNCE.speed; mode = 'leap'; W.v = POUNCE.speed; }
+  if (W.leapT > 0) { W.leapT -= dt; target = POUNCE.speed * DF.psp; mode = 'leap'; W.v = POUNCE.speed * DF.psp; }
   else if (W.dashT > 0) { W.dashT -= dt; target = D.dash; mode = 'dash'; }
   else if (mag > 0.08) {
     if (mag > 0.8 && !W.tired && W.stamina > 0) { target = D.run * (W.carry ? 0.92 : 1); mode = 'run'; }
@@ -730,7 +743,7 @@ function updateWolf(dt) {
   if (W.tired && W.stamina >= 25) W.tired = false;
   if (wet === 2 && !game.flags.swimToast) { game.flags.swimToast = true; toast(t('swimming'), 2.5); }
 
-  W.hunger -= (HUNGER.base + (mode === 'run' || mode === 'dash' || mode === 'swim' ? HUNGER.run : 0)) * D.hungerMul * dt;
+  W.hunger -= (HUNGER.base + (mode === 'run' || mode === 'dash' || mode === 'swim' ? HUNGER.run : 0)) * D.hungerMul * DF.hunger * dt;
   if (Math.hypot(W.x - DEN.x, W.y - DEN.y) < DEN.r + 70) W.hp = Math.min(HP.max, W.hp + HP.denRegen * dt);
   W.phase += W.v * dt;
   // deliver at the den / pick a dropped hare back up
@@ -761,9 +774,10 @@ function senseAt(x, y, hidden) {
   return 0;
 }
 // How far a rabbit notices the wolf: by the wolf's gait, cover, wind (wolf upwind = noticed from farther), and the hare's ears.
+const detScale = () => DF.det * (wolf.mode === 'sneak' || wolf.mode === 'idle' ? DF.sneakDet : 1);
 function rabbitDetect(r, dx, dy, d) {
   const up = (dx * world.wx + dy * world.wy) / (d || 1);
-  return wolfDetect() * (1 + WIND.rabbit * up) * r.T.ears * r.wary * (r.look > 0 ? RABBIT_AI.lookMul : 1);
+  return wolfDetect() * detScale() * (1 + DF.wind * up) * r.T.ears * r.wary * (r.look > 0 ? DF.lookMul : 1);
 }
 
 /* ===================== 7. RABBITS ===================== */
@@ -780,7 +794,7 @@ function spawnRabbit(r, respawn) {
     if (solidAt(x, y, 30, 'rabbit', 1) || wetNear(x, y, 60)) continue;
     r.x = x; r.y = y; break;
   }
-  r.look = 0; r.lookT = rnd() * 4; r.maxSt = r.T.stamina; r.wary = 0.8 + rnd() * 0.55; // some hares are jumpier than others
+  r.look = 0; r.lookT = rnd() * 4 * DF.lookGap; r.maxSt = r.T.stamina * DF.rst; r.wary = 0.8 + rnd() * 0.55; // some hares are jumpier than others
   r.a = rnd() * TAU; r.v = 0; r.state = REST; r.stamina = r.maxSt; r.timer = 0; r.phase = rnd() * 10; r.face = rnd() < 0.5 ? 1 : -1; r.fs = r.face;
   r.zigT = 0; r.zigDir = 1; r.hole = null; r.cover = null; r.alive = true; r.hop = 0; r.idleT = rnd() * 3; r.hopT = 0;
   r.sense = 0; r.vis = 0; r.scent = 0; r.jx = 0; r.jy = 0; r.jukeCD = 0; r.stuckT = 0; r.inBush = null; r.reactT = 0; r.chaseD = 0;
@@ -837,16 +851,16 @@ function startFlee(r, alarm) { // startle: bolt away at once
 }
 function dodge(r) { // a startled hare explodes sideways out of the pounce line
   const side = (Math.cos(wolf.a) * (r.y - wolf.y) - Math.sin(wolf.a) * (r.x - wolf.x)) >= 0 ? 1 : -1;
-  r.a = steer(r, wolf.a + side * 1.25); r.v = Math.max(r.v, r.T.burst);
+  r.a = steer(r, wolf.a + side * 1.25); r.v = Math.max(r.v, r.T.burst * DF.rb);
 }
 function juke(r) { // sharp side-step away from the line of the wolf's dash
   const side = (Math.cos(wolf.a) * (r.y - wolf.y) - Math.sin(wolf.a) * (r.x - wolf.x)) >= 0 ? 1 : -1;
-  r.a = steer(r, wolf.a + side * Math.PI * 0.5); r.v = Math.max(r.v, r.T.cruise); r.state = FLEE; r.jukeCD = RABBIT_AI.jukeCD;
+  r.a = steer(r, wolf.a + side * Math.PI * 0.5); r.v = Math.max(r.v, r.T.cruise * DF.rc); r.state = FLEE; r.jukeCD = RABBIT_AI.jukeCD;
   for (let k = 0; k < 5; k++) emit(r.x, r.y, (Math.random() - 0.5) * 120, (Math.random() - 0.5) * 120, 0.5, 2, 6);
   game.stats.jukes++;
 }
 // Flight speed: a full-stamina hare sprints faster than the wolf runs, then fades to a cruise a little slower than the wolf.
-function fleeSpeed(r) { const T = r.T; return T.cruise + (T.burst - T.cruise) * clamp(r.stamina / r.maxSt * 1.6 - 0.3, 0, 1); }
+function fleeSpeed(r) { const T = r.T, c = T.cruise * DF.rc; return c + (T.burst * DF.rb - c) * clamp(r.stamina / r.maxSt * 1.6 - 0.3, 0, 1); }
 
 function updateRabbit(r, dt) {
   if (!r.alive) { r.respawnT -= dt; if (r.respawnT <= 0) spawnRabbit(r, true); return; }
@@ -866,7 +880,7 @@ function updateRabbit(r, dt) {
       r.idleT -= dt;
       if (r.idleT <= 0) { r.idleT = 2 + Math.random() * 4; r.a = steer(r, r.a + (Math.random() - 0.5) * 2); r.hopT = 0.35; }
       if (r.hopT > 0) { r.hopT -= dt; targetV = 60; }
-      r.lookT -= dt; if (r.look > 0) r.look -= dt; else if (r.lookT <= 0) { r.look = 0.9 + Math.random() * 0.8; r.lookT = r.look + 2 + Math.random() * 4; }
+      r.lookT -= dt; if (r.look > 0) r.look -= dt; else if (r.lookT <= 0) { r.look = 0.9 + Math.random() * 0.8; r.lookT = r.look + (2 + Math.random() * 4) * DF.lookGap; }
       if (r.reactT <= 0 && d < det) { if (wolfLoud || d < det * 0.55) startFlee(r, true); else { r.state = ALERT; r.timer = RABBIT_AI.alertTime; } }
       break;
     case ALERT:
@@ -944,10 +958,10 @@ function rabbitEscaped(r) {
 function tryCatch() {
   const W = wolf; if (W.carry || W.stunT > 0) return;
   const hx = W.x + Math.cos(W.a) * WOLF_LEN * 0.4, hy = W.y + Math.sin(W.a) * WOLF_LEN * 0.4; // the snout does the catching
-  const lunge = W.mode === 'dash' || W.mode === 'leap';
+  const lunge = W.mode === 'dash' || W.mode === 'leap' || (DF.runCatch && W.mode === 'run');
   for (let i = 0; i < rabbits.length; i++) {
     const r = rabbits[i]; if (!r.alive) continue;
-    const reach = r.T.r * 1.8 + (lunge ? 4 : 2);
+    const reach = (r.T.r * 1.8 + (lunge ? 4 : 2)) * DF.catchR;
     if (Math.abs(r.x - hx) > reach || Math.abs(r.y - hy) > reach) continue;
     if (Math.hypot(r.x - hx, r.y - hy) > reach) continue;
     if (lunge || r.state === EXHAUST) {
@@ -1005,7 +1019,7 @@ function nearestCarcass(p, maxD) {
   return best;
 }
 function hurtWolf(dmg, by) {
-  const W = wolf; W.hp -= dmg; W.lastHit = by; W.stunT = by === 'lion' ? 0.7 : 0.25; game.hurtFlash = 1; SFX.hurt();
+  const W = wolf; dmg = Math.round(dmg * DF.dmg); W.hp -= dmg; W.lastHit = by; W.stunT = by === 'lion' ? 0.7 : 0.25; game.hurtFlash = 1; SFX.hurt();
   toast(t(by === 'lion' ? 'lionHit' : 'hyenaHit', { n: dmg }), 2.2); toastEl.classList.add('bad');
 }
 
@@ -1151,15 +1165,16 @@ const cam = { x: DEN.x, y: DEN.y, s: 1, z: 1 };
 const rings = []; // sound rings while running
 
 function newLife(wolfId) {
-  life = { wolfId, year: 1, season: 0, pts: { spd: 0, end: 0, agi: 0, sml: 0, bst: 0 }, perks: [], hunger: HUNGER.start, hp: HP.max, missStreak: 0, pupsAlive: LITTER[0], hints: {},
+  life = { wolfId, diff: save.diff || 'easy', year: 1, season: 0, pts: { spd: 0, end: 0, agi: 0, sml: 0, bst: 0 }, perks: [], hunger: HUNGER.start, hp: HP.max, missStreak: 0, pupsAlive: LITTER[0], hints: {},
     tot: { delivered: 0, eaten: 0, raised: 0, lost: 0, chase: 0, escapes: 0, days: 0 } };
 }
 const stageOf = (y) => (y <= 2 ? 'young' : y <= 4 ? 'prime' : 'old');
-const quotaFor = (L) => Math.max(1, Math.ceil((L.pupsAlive + 1) / 2)); // a hare is 2 portions; the wolf is a mouth too
+const quotaFor = (L) => Math.max(1, Math.ceil((L.pupsAlive + (DF.half ? 0 : 1)) / 2)); // a hare is 2 portions; the wolf is a mouth too
 function setWind() { world.wx = Math.cos(world.windA); world.wy = Math.sin(world.windA); }
 
 // Sets up a complete fresh day (map for the year, weather, wolf, hares, predators) so anything drawn behind the briefing is the new day.
 function beginDay() {
+  setDiff(life.diff || save.diff);
   const L = life, si = SEASONS[L.season], S = SEASON[si];
   const yearSeed = L.year * 7919 + (L.wolfId === 'scar' ? 104729 : 1299709);
   if (!world || world.seed !== yearSeed) world = genWorld(yearSeed, S.holes);
@@ -1173,6 +1188,7 @@ function beginDay() {
     leapT: 0, leapCD: 0, leapZ: 0, leapDur: 0, sniffT: 0, sniffCD: 0, carry: null, phase: 0, tired: false, inBush: null, water: 0, hop: 0, stunT: 0, drinking: false, fxT: 0, ringT: 0, lastHit: '' });
   lion = makeLion();
   makeRabbits(S.mix);
+  if (game.day.idx === 0 && DF.tut) introSetup();
   hyenas = game.day.idx === 0 ? null : makeHyenas(L.year >= 3 ? 3 : 2, rnd); // no hyenas on the very first morning
   carcasses = [];
   game.t = 0; game.delivered = 0; game.eaten = 0; game.quotaDone = false; game.keepHunting = false; game.catchR = null; game.pounceR = null; game.sniffPulse = 9; game.hurtFlash = 0; game.ring = 0;
@@ -1185,6 +1201,22 @@ function beginDay() {
   save.life = JSON.parse(JSON.stringify(life)); writeSave(); // a snapshot of this morning: "continue" restarts today
 }
 
+// Day 1 of year 1 on 轻松/标准: a world with no burrows near the den, and two resting hares ~650-800 away, upwind of nothing: the wolf approaches from downwind.
+function introSetup() {
+  world.holes.forEach((h) => { if (Math.hypot(h.x - DEN.x, h.y - DEN.y) < DF.safeHoles) h.on = false; });
+  const base = Math.PI / 5; let placed = 0;
+  game.day.windy = false;
+  for (let k = 0; k < 24 && placed < 2; k++) {
+    const a = base + ((k + 1) >> 1) * (k & 1 ? 1 : -1) * 0.22, d = 640 + placed * 130 + (k % 3) * 30;
+    const x = DEN.x + Math.cos(a) * d, y = DEN.y + Math.sin(a) * d;
+    if (solidAt(x, y, 60, 'rabbit', 1) || wetNear(x, y, 100) || bushAt(x, y)) continue;
+    const r = rabbits[placed];
+    Object.assign(r, { x, y, state: REST, v: 0, wary: 0.9, look: 0, lookT: 6 + placed * 3, alive: true, reactT: 0, hole: null, cover: null });
+    if (placed === 0) { world.windA = a + Math.PI; setWind(); }
+    placed++;
+  }
+}
+
 // Sunset (or resting after the task): feed the family, pay the night, apply the strict rules.
 function endDay() {
   const L = life, W = wolf, q = game.day.quota, k = game.delivered, pups = L.pupsAlive;
@@ -1193,7 +1225,7 @@ function endDay() {
   L.hunger = Math.min(HUNGER.max, W.hunger + n.meal);
   if (n.miss) {
     L.missStreak++; n.streak = L.missStreak;
-    if (L.missStreak >= 2) { if (pups > 0) { L.pupsAlive--; L.tot.lost++; n.pupDied = true; } else { n.soloPen = HUNGER.missSolo; L.hunger -= n.soloPen; } L.missStreak = 0; }
+    if (L.missStreak >= DF.missLimit) { if (pups > 0) { L.pupsAlive--; L.tot.lost++; n.pupDied = true; } else { n.soloPen = HUNGER.missSolo; L.hunger -= n.soloPen; } L.missStreak = 0; }
   } else L.missStreak = 0;
   n.night = Math.max(0, Math.min(HUNGER.night, L.hunger - 4)); L.hunger -= n.night; // the night cannot starve a wolf that ended the day with food in it; only the strict miss rule can
   n.hp = n.atDen ? HP.nightDen : HP.nightOut;
@@ -1247,8 +1279,9 @@ function showHint(id) {
   hintShown = id;
   if (!id) { hintEl.classList.remove('show'); return; }
   const kb = HINT_KB[id] ? (!input.usedTouch && !isTouch ? '_k' : '_t') : '';
-  hintEl.textContent = t(HINT_KEY[id] + kb); hintEl.classList.add('show');
+  hintEl.textContent = t(HINT_KEY[id] + kb); applyHint();
 }
+function applyHint() { hintEl.classList.toggle('show', !!hintShown && toastTimer <= 0); } // one message at a time: a toast hides the hint under it
 function onScreen(x, y) { const sx = toSX(x), sy = toSY(y); return sx > 0 && sx < vw && sy > 0 && sy < vh; }
 function updateHints(dt) {
   const f = game.flags, H = life.hints;
@@ -1272,7 +1305,7 @@ function updateHints(dt) {
       if (r.state === REST || r.state === ALERT) { if (d < calmD) calmD = d; }
       else if (d < 400 && onScreen(r.x, r.y)) { chase = true; if (r.state === EXHAUST) exh = true; }
     }
-    const sneakNear = calmD < DETECT.sneak * 2.2;
+    const sneakNear = calmD < DETECT.sneak * 2.2 * DF.det;
     if (sneakNear && wolf.mode === 'sneak') f.sneakT += dt;
     if (f.sneakT >= 1) f.sneakDone = true;
     if (hintShown === 'scent') { f.scentT += dt; if (f.scentT > 5 || calmD < 1e9) f.scentDone = true; }
@@ -1333,7 +1366,7 @@ function sensePred(p, dt, loud) {
   p.vis += ((s === 2 ? 1 : 0) - p.vis) * k; p.scent += ((s === 1 ? 1 : 0) - p.scent) * k;
 }
 function updateSenses(dt) {
-  const W = wolf, det = wolfDetect(); let nd = 1e9, pd = 1e9, any = false;
+  const W = wolf, det = wolfDetect() * detScale(); let nd = 1e9, pd = 1e9, any = false;
   game.pounceR = null;
   const canPounce = !W.carry && W.leapCD <= 0 && W.leapT <= 0 && W.dashT <= 0 && (W.mode === 'sneak' || W.mode === 'idle') && W.water === 0 && W.stamina >= POUNCE.cost * 0.5 && W.stunT <= 0;
   for (let i = 0; i < rabbits.length; i++) {
@@ -1348,7 +1381,7 @@ function updateSenses(dt) {
     }
     if (r.sense && r.alive && (r.state === REST || r.state === ALERT)) {
       const d = Math.hypot(r.x - W.x, r.y - W.y); if (d < nd) nd = d;
-      if (canPounce && r.sense === 2 && r.reactT <= 0 && d < W.D.pounce && d < pd && Math.abs(angDiff(W.a, Math.atan2(r.y - W.y, r.x - W.x))) < POUNCE.fov) { pd = d; game.pounceR = r; }
+      if (canPounce && r.sense === 2 && r.reactT <= 0 && d < W.D.pounce && d < pd && Math.abs(angDiff(W.a, Math.atan2(r.y - W.y, r.x - W.x))) < POUNCE.fov * DF.pfov) { pd = d; game.pounceR = r; }
     }
   }
   game.flags.noSenseT = any ? 0 : game.flags.noSenseT + dt;
@@ -1528,9 +1561,17 @@ function rabbitFrame(r) {
 }
 function drawRabbit(r) {
   const k = kFor(r.T.rest, r.T.len); if (!k) return;
-  const sy = r.state === EXHAUST ? 1 + 0.06 * Math.sin(time * 9 + r.phase) : r.state === ALERT ? 1.06 : r.state === REST && r.look > 0 ? 1.14 : 1;
+  const sy = r.state === EXHAUST ? 1 + 0.06 * Math.sin(time * 9 + r.phase) : r.state === ALERT ? 1.06 : r.state === REST && r.look > 0 ? 1.22 : 1;
   const lift = r.hop * 20 + (r.v > 90 ? Math.abs(Math.sin(r.phase / 60 * Math.PI)) * 5 : 0);
   spr(rabbitFrame(r), r.x, r.y, k, turnScale(r.fs), r.vis, sy, lift);
+  if (r.state === REST && r.look > 0 && r.vis > 0.3) { // head up, ears up: a small "!" so the player knows to freeze
+    const sx = toSX(r.x), im0 = IMG[rabbitFrame(r)], hh = im0 && im0.naturalHeight ? im0.naturalHeight * k * sy * vs : r.T.len * 0.8 * vs, syy = toSY(r.y) - lift * vs - hh - 12 * U, rad = 9 * U;
+    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = Math.min(1, r.vis);
+    ctx.fillStyle = '#E8B04A'; ctx.strokeStyle = 'rgba(40,28,10,0.85)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(sx, syy, rad, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#2E261A'; ctx.font = '900 ' + Math.round(14 * U) + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', sx, syy + 1);
+    ctx.restore();
+  }
 }
 function drawLion(L) {
   const k = kFor('lion_idle', LION.len); if (!k || L.vis < 0.02) return;
@@ -1565,10 +1606,10 @@ function drawCone() {
   ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(W.x, W.y); ctx.arc(W.x, W.y, D.sight, W.a - D.fov, W.a + D.fov); ctx.closePath(); ctx.fill();
 }
 function drawDetectRing() {
-  const det = wolfDetect() * RABBITS.scrub.ears, hot = game.ring === 2, z = 1 / vs;
+  const det = wolfDetect() * detScale() * RABBITS.scrub.ears, hot = game.ring === 2, z = 1 / vs;
   ctx.beginPath();
   for (let i = 0; i <= 48; i++) {
-    const a = i / 48 * TAU, rr = det * (1 + WIND.rabbit * Math.cos(a - world.windA));
+    const a = i / 48 * TAU, rr = det * (1 + DF.wind * Math.cos(a - world.windA));
     const x = wolf.x + Math.cos(a) * rr, y = wolf.y + Math.sin(a) * rr; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
   }
   ctx.fillStyle = hot ? 'rgba(200,110,50,0.10)' : 'rgba(255,248,230,0.05)'; ctx.fill();
@@ -1913,7 +1954,7 @@ function drawJoystick(ox, oy, x, y, alpha) {
 /* ===================== 12. SCREENS (DOM) ===================== */
 const ui = document.getElementById('ui');
 const pauseBtn = document.getElementById('pauseBtn');
-let toastTimer = 0;
+var toastTimer = 0;
 function toast(msg, sec) { toastEl.textContent = msg; toastEl.classList.add('show'); toastEl.classList.remove('bad'); toastTimer = sec; }
 function hideToast() { toastEl.classList.remove('show'); toastTimer = 0; }
 pauseBtn.addEventListener('click', () => { SFX.click(); pauseGame(); });
@@ -1946,6 +1987,7 @@ function renderScreen() {
     h = `<div class="screen" id="title" style="background-image:url(${ASSETS.cover})">
       <div class="ttop"><div class="logo"><h1>${t('title')}</h1><div class="sub">${t('subtitle')}</div>${best}</div>
       <div class="opts">${langBtn('zh', '中文')}${langBtn('en', 'EN')}${langBtn('ja', '日本語')}<button class="chip" data-act="mute">${t('sound')}: ${save.mute ? t('off') : t('on')}</button></div></div>
+      <div class="diffrow"><span>${t('diffTitle')}</span>${DIFF_IDS.map((d) => `<button class="chip${(save.diff || 'easy') === d ? ' on' : ''}" data-act="diff" data-d="${d}">${t('diff_' + d)}</button>`).join('')}<em>${t('diffd_' + (save.diff || 'easy'))}</em></div>
       <div class="cards">${card('scar')}${card('ahui')}</div></div>`;
   } else if (state === 'intro') {
     const L = life, d = game.day, st = stageOf(L.year);
@@ -2030,7 +2072,8 @@ ui.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   audioInit(); SFX.click();
   const act = b.dataset.act;
-  if (act === 'lang') { lang = b.dataset.lang; save.lang = lang; writeSave(); renderScreen(); }
+  if (act === 'diff') { save.diff = b.dataset.d; writeSave(); renderScreen(); }
+  else if (act === 'lang') { lang = b.dataset.lang; save.lang = lang; writeSave(); renderScreen(); }
   else if (act === 'mute') { save.mute = !save.mute; writeSave(); renderScreen(); }
   else if (act === 'cone') { save.cone = save.cone === false; writeSave(); renderScreen(); }
   else if (act === 'new') { fullscreenLandscape(); newLife(b.dataset.wolf); beginDay(); setState('intro'); }
@@ -2054,6 +2097,7 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; time += dt;
   if (toastTimer > 0) { toastTimer -= dt; if (toastTimer <= 0) hideToast(); }
+  applyHint();
   if (state === 'play') updatePlay(dt);
   else if (state === 'catch') {
     game.catchT -= dt;
