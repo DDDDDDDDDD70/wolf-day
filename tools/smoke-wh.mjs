@@ -1,0 +1,14 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'zh-CN' })).newPage();
+const errs = []; p.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.text()); }); p.on('pageerror', (e) => errs.push('PE ' + e.message + ' ' + e.stack));
+await p.goto('http://127.0.0.1:8765/index.test.html'); await p.waitForFunction(() => window.WD && WD.imgLeft === 0); await p.waitForTimeout(300);
+await p.screenshot({ path: '/tmp/wh/s/title.png' });
+await p.tap('[data-act=new][data-wolf=ahui]'); await p.waitForTimeout(300);
+await p.screenshot({ path: '/tmp/wh/s/intro.png' });
+await p.tap('[data-act=go]'); await p.waitForTimeout(800);
+await p.evaluate(() => { WD.joy.id = 9; WD.joy.ox = 100; WD.joy.oy = 300; WD.joy.x = 160; WD.joy.y = 290; });
+await p.waitForTimeout(1500);
+await p.screenshot({ path: '/tmp/wh/s/play.png' });
+console.log(errs.join('\n') || 'no errors', await p.evaluate(() => [WD.state, WD.wolf.mode, Math.round(WD.wolf.v), WD.rabbits.length, !!WD.world.river, !!WD.world.pond]));
+await b.close();
