@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2a241b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:,">
+<title>狼的一天 · A Wolf's Day</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#2a241b;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,-apple-system,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Noto Sans CJK JP","Microsoft YaHei",sans-serif;color:#F1E8D6}
+#game{position:fixed;left:0;top:0;display:block;touch-action:none}
+#ui{position:fixed;inset:0;pointer-events:none}
+.screen{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:auto}
+.dim{background:rgba(18,14,9,.45)}
+.panel{background:rgba(30,25,18,.9);border:1px solid rgba(241,232,214,.18);border-radius:16px;padding:18px 24px;box-shadow:0 10px 30px rgba(0,0,0,.35);text-align:center;max-width:min(560px,92vw);max-height:92vh;box-sizing:border-box;overflow:auto}
+.panel h2{margin:0 0 8px;font-size:25px;font-weight:800;letter-spacing:.5px}
+.panel p{margin:6px 0;font-size:16px;line-height:1.45;color:#E3D8C2}
+.btn{font:inherit;font-weight:800;font-size:18px;border:0;border-radius:12px;padding:11px 24px;margin:6px;background:#7E8F4A;color:#F7F1E3;box-shadow:0 3px 0 #55622F;cursor:pointer;touch-action:manipulation}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #55622F}
+.btn.alt{background:#D8CBAA;color:#3A3122;box-shadow:0 3px 0 #A99B78}
+.btn.org{background:#B9773A;box-shadow:0 3px 0 #85521F}
+.btn[disabled]{opacity:.4;pointer-events:none}
+#title{flex-direction:column;justify-content:space-between;align-items:stretch;background:#6b5640 center/cover no-repeat;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));box-sizing:border-box}
+.ttop{display:flex;justify-content:space-between;align-items:flex-start}
+.logo h1{margin:0;font-size:50px;font-weight:900;color:#F7EEDB;letter-spacing:3px;text-shadow:0 2px 0 rgba(40,28,16,.6),0 6px 22px rgba(30,15,5,.45)}
+.logo .sub{color:#F1E3C6;font-weight:700;font-size:16px;letter-spacing:1px;text-shadow:0 2px 6px rgba(30,15,5,.6)}
+.opts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.chip{font:inherit;font-size:14px;font-weight:800;border:1px solid rgba(241,232,214,.25);border-radius:999px;padding:7px 12px;background:rgba(30,25,18,.72);color:#E9DEC6;cursor:pointer}
+.chip.on{background:#E9DEC6;color:#2E261A}
+.cards{display:flex;gap:14px;justify-content:center;align-items:stretch}
+.card{background:rgba(30,25,18,.82);border:1px solid rgba(241,232,214,.16);border-radius:14px;padding:10px 12px;width:min(390px,45vw);box-sizing:border-box;display:flex;flex-direction:column;gap:4px;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+.card .row{display:flex;gap:10px;align-items:center}
+.card canvas{width:108px;height:72px;flex:none}
+.card h3{margin:0;font-size:20px;color:#F7EEDB}
+.card .desc{font-size:13px;line-height:1.35;color:#D9CDB4}
+.sense{display:flex;gap:12px;font-size:12px;font-weight:700;color:#CFC2A6}
+.sense i{font-style:normal;letter-spacing:1px;color:#E2B04A}
+.days{display:flex;gap:6px;margin-top:4px}
+.day{flex:1;font:inherit;font-weight:900;font-size:16px;border:0;border-radius:10px;padding:8px 0;background:#7E8F4A;color:#F7F1E3;box-shadow:0 3px 0 #55622F;cursor:pointer}
+.day.done{background:#66763A}
+.day[disabled]{background:#5a5245;box-shadow:0 3px 0 #3f392f;color:#9d927d}
+.intro-row{display:flex;gap:14px;align-items:center;justify-content:center;margin:6px 0}
+.intro-row canvas{width:120px;height:80px}
+.quota{font-size:20px;font-weight:900;color:#F2D58A}
+.tipline{font-size:14px;color:#CFC2A6}
+.catchbtns{display:flex;gap:12px;justify-content:center}
+.catchbtns .btn{min-width:150px;padding:14px 18px;font-size:20px;line-height:1.15}
+.catchbtns small{display:block;font-size:13px;font-weight:700;opacity:.9}
+.timer{height:6px;border-radius:3px;background:rgba(241,232,214,.18);margin-top:10px;overflow:hidden}
+.timer i{display:block;height:100%;background:#E2B04A;width:100%}
+#pauseBtn{position:fixed;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));width:40px;height:40px;border-radius:50%;border:1px solid rgba(241,232,214,.3);background:rgba(24,20,14,.62);pointer-events:auto;display:none;cursor:pointer}
+#pauseBtn::before,#pauseBtn::after{content:"";position:absolute;top:12px;width:5px;height:16px;background:#E9DEC6;border-radius:2px}
+#pauseBtn::before{left:13px}#pauseBtn::after{right:13px}
+#toast{position:fixed;left:50%;top:58px;transform:translateX(-50%);background:rgba(24,20,14,.82);border:1px solid rgba(241,232,214,.18);color:#F1E8D6;font-weight:700;font-size:16px;padding:8px 16px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+#toast.show{opacity:1}
+#hint{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(24,20,14,.86);color:#F7EEDB;font-weight:800;font-size:16px;line-height:1.3;padding:9px 16px;border-radius:12px;border:1px solid rgba(241,232,214,.35);opacity:0;transition:opacity .2s;pointer-events:none;text-align:center;max-width:min(360px,38vw)}
+#hint.show{opacity:1}
+#rotate{position:fixed;inset:0;background:#2a241b;color:#F1E8D6;display:none;flex-direction:column;align-items:center;justify-content:center;font-size:20px;font-weight:800;z-index:10;pointer-events:auto;text-align:center;padding:20px}
+#rotate .ph{width:50px;height:84px;border:5px solid #F1E8D6;border-radius:10px;margin-bottom:18px;animation:rot 1.8s ease-in-out infinite}
+@keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (max-height:500px){
+  .logo h1{font-size:36px}.logo .sub{font-size:13px}
+  .card{padding:8px 10px}.card h3{font-size:17px}.card .desc{font-size:12px}.card canvas{width:84px;height:56px}
+  .sense{font-size:11px}
+  .day{font-size:14px;padding:6px 0}
+  .panel{padding:12px 18px}.panel h2{font-size:21px}.panel p{font-size:14px}
+  .btn{font-size:16px;padding:9px 20px}
+  .catchbtns .btn{font-size:18px;padding:11px 16px;min-width:130px}
+  .intro-row canvas{width:96px;height:64px}
+  .quota{font-size:17px}
+}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="ui"></div>
+<button id="pauseBtn" aria-label="pause"></button>
+<div id="toast"></div>
+<div id="hint"></div>
+<div id="rotate"><div class="ph"></div><div id="rotateTxt"></div></div>
+<script>
+'use strict';
+/* =====================================================================
+   《狼的一天》A Wolf's Day — single-file Canvas 2D game (v2: side 3/4 view, sprites, senses)
+   Sections: 1 config/data · 2 i18n · 3 utils/save/audio · 4 world gen
+             5 input · 6 entities & AI · 7 game flow · 8 rendering
+             9 HUD · 10 screens · 11 main loop
+   ===================================================================== */
+
+/* ===================== 1. CONFIG & DATA ===================== */
+const ASSETS = __ASSETS__; // name -> data URL (WebP sprites + cover), inlined by build.py
+const WORLD = 6000;
+const DEN = { x: 3000, y: 3000, r: 70 };
+const CELL = 300, GN = WORLD / CELL;
+const ISO = 0.55;   // the ground plane is drawn squashed vertically: a side 3/4 view
+const WOLF_R = 28;  // collision radius
+
+// len = world width of the standing sprite. sight = vision cone range, fov = half-angle (rad), smell = scent radius in still air.
+const WOLVES = {
+  scar: { id: 'scar', walk: 115, run: 335, dash: 600, turn: 2.5, stamina: 140, runDrain: 8, regenWalk: 10, regenIdle: 16, hungerMul: 1.0, len: 165, sight: 900, fov: 0.85, smell: 260 },
+  ahui: { id: 'ahui', walk: 115, run: 325, dash: 590, turn: 3.1, stamina: 120, runDrain: 8, regenWalk: 11, regenIdle: 17, hungerMul: 0.85, len: 150, sight: 680, fov: 0.62, smell: 560 },
+};
+const DASH = { time: 0.30, cost: 30, cooldown: 1.6 };
+const HUNGER = { max: 100, base: 0.25, run: 0.50, dash: 1.2, eat: 45, start: 100 };
+const TERRAIN = { bushSlow: 0.6, streamSlow: 0.6 };
+
+// len = world width of the sitting sprite; juke = chance to side-step when the wolf dashes nearby.
+const RABBITS = {
+  normal: { speed: 300, turn: 6.5, stamina: 100, drain: 13, regen: 14, r: 14, zig: 0.6, len: 60, juke: 0.35, body: '#9A7048' },
+  jumpy:  { speed: 290, turn: 10, stamina: 85, drain: 13, regen: 16, r: 13, zig: 0.85, len: 56, juke: 0.65, hop: true, body: '#C9AE84' },
+  hare:   { speed: 310, turn: 4.6, stamina: 190, drain: 13, regen: 12, r: 18, zig: 0.45, len: 72, juke: 0.25, body: '#8C7A62' },
+};
+const DETECT = { idle: 130, sneak: 210, run: 520, dash: 600, bushMul: 0.55 };
+// Wind: scent drifts downwind. Wolf smells x(1 + smell·cos), rabbits notice the wolf x(1 + rabbit·cos) when it is upwind of them.
+const WIND = { smell: 0.6, rabbit: 0.4 };
+const SENSE = { near: 80, bushSight: 0.35, fade: 4 };
+const RABBIT_AI = { exhaustTime: 3.2, exhaustSpeed: 45, recoverStamina: 35, calmDist: 700, zigDist: 180, holeSeek: 220, respawn: 8, alertTime: 0.9,
+  alarmR: 280, jukeR: 220, jukeCD: 2.5, coverR: 320, hideDist: 300 };
+
+// Day tables. mix = rabbit counts on the map; quota = rabbits to bring home; req = required type (Scarface only);
+// len = day length in seconds (long early days, shorter later); rStam = rabbit stamina multiplier.
+const DAYS = {
+  scar: [
+    { len: 240, quota: 1, req: 'normal', mix: { normal: 7 }, rStam: 0.9 },
+    { len: 225, quota: 1, req: 'jumpy',  mix: { normal: 5, jumpy: 3 } },
+    { len: 210, quota: 2, req: 'normal', mix: { normal: 5, hare: 3 } },
+    { len: 200, quota: 1, req: 'hare',   mix: { normal: 5, hare: 3 } },
+    { len: 210, quota: 2, req: 'jumpy',  mix: { normal: 4, jumpy: 4, hare: 3 }, rStam: 0.9 },
+  ],
+  ahui: [
+    { len: 240, quota: 3, req: null, mix: { normal: 11 }, rStam: 0.8 },
+    { len: 240, quota: 3, req: null, mix: { normal: 10, jumpy: 3 }, rStam: 0.75 },
+    { len: 260, quota: 4, req: null, mix: { normal: 13, jumpy: 3, hare: 2 }, rStam: 0.7 },
+    { len: 240, quota: 4, req: null, mix: { normal: 8, jumpy: 4, hare: 4 }, rStam: 0.8 },
+    { len: 240, quota: 4, req: null, mix: { normal: 9, jumpy: 4, hare: 2 }, rStam: 0.75 },
+  ],
+};
+// Burrows per day (few, and none near the den on Day 1).
+const HOLES = { count: [4, 8, 10, 12, 14], gap: [1700, 800, 800, 800, 800] };
+const FEATURED = { scar: ['normal', 'jumpy', 'normal', 'hare', 'jumpy'], ahui: ['normal', 'jumpy', 'hare', 'hare', 'jumpy'] };
+
+// Sprites: decoded once from the inlined data URLs.
+const IMG = {}; let imgLeft = 0;
+for (const k in ASSETS) {
+  if (k === 'cover') continue;
+  const im = new Image(); imgLeft++;
+  im.onload = im.onerror = () => { if (--imgLeft === 0 && typeof renderScreen === 'function' && (state === 'title' || state === 'intro')) renderScreen(); };
+  im.src = ASSETS[k]; IMG[k] = im;
+}
+const ready = (im) => im && im.complete && im.naturalWidth > 0;
+
+/* ===================== 2. I18N ===================== */
+const STR = {
+  zh: {
+    title: '狼的一天', subtitle: '草原上的追逐', chooseWolf: '选择一只狼', day: '{d}', sound: '声音', on: '开', off: '关',
+    w_scar: '疤脸', w_ahui: '阿灰',
+    wd_scar: '独狼。眼力好、看得远，鼻子一般；体力足，转身慢。每天只抓指定种类的兔子。',
+    wd_ahui: '狼妈妈。鼻子灵、闻得远，视野窄一些。三只狼崽在家等，任务一天比一天多。',
+    r_normal: '普通兔', r_jumpy: '跳跳兔', r_hare: '野兔',
+    rd_normal: '各项均衡，适合练手。', rd_jumpy: '转弯特别急，还能跳过石头。', rd_hare: '个头大、体力超长，要耐心追。',
+    introTitle: '{wolf} · 第 {d} 天', quotaAny: '抓 {n} 只兔子带回家', quotaReq: '抓 {n} 只「{type}」带回家',
+    introTip: '日落前完成任务并回到窝里。饿了可以吃掉抓到的兔子，但吃掉的不算任务。', featured: '今天的兔子', go: '出发',
+    hintMove_t: '在左半屏按住拖动，摇杆控制方向', hintMove_k: '用方向键或 WASD 控制方向',
+    hintRun_t: '把摇杆推到底就会奔跑（费体力）', hintRun_k: '按住 Shift 奔跑（费体力）',
+    hintSneak_t: '兔子在附近！轻推摇杆，慢慢潜行靠近', hintSneak_k: '兔子在附近！不按 Shift，慢慢潜行靠近',
+    hintDash_t: '兔子在逃！点右下的冲刺键扑过去', hintDash_k: '兔子在逃！按空格冲刺扑过去',
+    hintExh: '兔子累趴了！趁现在靠近或冲刺扑上去', warnSunset: '太阳快下山了，抓紧时间！', failCount: '带回家 {k} / {q} 只', failReq: '今天要抓：{type}', failEaten: '另外吃掉了 {n} 只', failWhy_starve: '原因：饥饿值归零，饿倒了。', failWhy_sunset: '原因：日落前任务没完成。', failWhy_notHome: '任务完成了，但没赶在日落前回到窝里。', hintHome: '任务完成！跟着金色箭头回窝', hintHungry: '好饿……抓到兔子可以先吃掉',
+    escaped: '兔子钻进洞里逃走了', tired: '跑不动了，先慢走恢复体力',
+    caught: '抓到了{name}！', eat: '吃掉', eatSub: '饥饿 +{n}', keep: '带回家', keepSub: '任务 +1', notTarget: '不是今天要的兔子',
+    paused: '暂停', resume: '继续', restart: '重来这一天', toTitle: '返回标题',
+    fail_starve: '饿得走不动了……', fail_sunset: '太阳下山了……', failSub: '这一天重新来过吧。', retry: '再来一次',
+    clear: '第 {d} 天完成！', next: '下一天', allDone: '{wolf}的五天全部完成！', rotate: '请把手机横过来玩',
+    sight: '视觉', smell: '嗅觉', cone: '视野锥', hintScent: '飘动的气味说明附近有兔子，顺着它找（风向在右上角）',
+  },
+  en: {
+    title: "A Wolf's Day", subtitle: 'A chase across the grassland', chooseWolf: 'Choose a wolf', day: '{d}', sound: 'Sound', on: 'On', off: 'Off',
+    w_scar: 'Scarface', w_ahui: 'Ahui',
+    wd_scar: 'Lone wolf. Sharp long-range eyes, weak nose. Big stamina, slow turns. Hunts one kind of rabbit each day.',
+    wd_ahui: 'A mother wolf. Keen nose, narrower view. Three pups wait at home — the job grows every day.',
+    r_normal: 'Rabbit', r_jumpy: 'Jumpy Rabbit', r_hare: 'Hare',
+    rd_normal: 'Balanced. Good for practice.', rd_jumpy: 'Turns very sharply and hops over rocks.', rd_hare: 'Big with huge stamina. Be patient.',
+    introTitle: '{wolf} · Day {d}', quotaAny: 'Bring {n} rabbits home', quotaReq: 'Bring {n} × {type} home',
+    introTip: 'Finish before sunset and return to the den. You may eat a catch when hungry, but eaten ones don\u2019t count.', featured: "Today's rabbit", go: 'Go',
+    hintMove_t: 'Hold and drag on the left half to steer', hintMove_k: 'Steer with arrow keys or WASD',
+    hintRun_t: 'Push the stick all the way to run (costs stamina)', hintRun_k: 'Hold Shift to run (costs stamina)',
+    hintSneak_t: 'A rabbit is near! Push the stick lightly to sneak up', hintSneak_k: 'A rabbit is near! Don\u2019t hold Shift — sneak up slowly',
+    hintDash_t: 'It\u2019s running! Tap the dash button to pounce', hintDash_k: 'It\u2019s running! Press Space to pounce',
+    hintExh: 'The rabbit is exhausted! Walk up or dash now', warnSunset: 'The sun is getting low — hurry!', failCount: 'Brought home {k} / {q}', failReq: 'Target today: {type}', failEaten: 'Also ate {n}', failWhy_starve: 'Reason: hunger hit zero.', failWhy_sunset: 'Reason: the task was not done before sunset.', failWhy_notHome: 'Task done, but you did not reach the den before sunset.', hintHome: 'Done! Follow the gold arrow home', hintHungry: 'So hungry… you can eat your next catch',
+    escaped: 'A rabbit escaped into its hole', tired: 'Out of breath — walk to recover',
+    caught: 'Caught a {name}!', eat: 'Eat', eatSub: 'Hunger +{n}', keep: 'Take home', keepSub: 'Task +1', notTarget: "Not today's target",
+    paused: 'Paused', resume: 'Resume', restart: 'Restart day', toTitle: 'Title',
+    fail_starve: 'Too hungry to go on…', fail_sunset: 'The sun has set…', failSub: 'Try this day again.', retry: 'Retry',
+    clear: 'Day {d} complete!', next: 'Next day', allDone: "All five of {wolf}'s days complete!", rotate: 'Please rotate your phone to landscape',
+    sight: 'Sight', smell: 'Smell', cone: 'View cone', hintScent: 'Drifting wisps mean a rabbit you can smell. Follow them (wind: top right)',
+  },
+  ja: {
+    title: 'オオカミの一日', subtitle: '草原のおいかけっこ', chooseWolf: 'オオカミをえらぶ', day: '{d}', sound: 'サウンド', on: 'オン', off: 'オフ',
+    w_scar: 'キズアト', w_ahui: 'アーホイ',
+    wd_scar: '一匹オオカミ。目がよく遠くまで見えるが、鼻はふつう。スタミナが多く、曲がるのが苦手。毎日決まった種類のウサギだけを狩る。',
+    wd_ahui: '母オオカミ。鼻がよく遠くのにおいもわかるが、視野はせまい。3匹の子どもが待っていて、ノルマは日ごとに増える。',
+    r_normal: 'ウサギ', r_jumpy: 'ピョンウサギ', r_hare: 'ノウサギ',
+    rd_normal: 'バランス型。練習にぴったり。', rd_jumpy: '急に曲がり、岩も飛びこえる。', rd_hare: '大きくてスタミナ抜群。根気よく追おう。',
+    introTitle: '{wolf} · {d}日目', quotaAny: 'ウサギを{n}匹持ち帰る', quotaReq: '「{type}」を{n}匹持ち帰る',
+    introTip: '日が沈む前にノルマを達成して巣に戻ろう。お腹がすいたら食べてもいいけど、食べた分はノルマに入らない。', featured: '今日のウサギ', go: '出発',
+    hintMove_t: '画面の左半分をドラッグして方向を操作', hintMove_k: '矢印キーか WASD で方向を操作',
+    hintRun_t: 'スティックをいっぱい倒すと走る（スタミナを使う）', hintRun_k: 'Shift を押すと走る（スタミナを使う）',
+    hintSneak_t: 'ウサギが近い！スティックを軽く倒して忍び寄ろう', hintSneak_k: 'ウサギが近い！Shift なしで忍び寄ろう',
+    hintDash_t: '逃げた！右下のボタンで飛びかかれ', hintDash_k: '逃げた！スペースで飛びかかれ',
+    hintExh: 'ウサギがへとへと！今だ、近づくか飛びかかれ', warnSunset: '日が傾いてきた、急ごう！', failCount: '持ち帰り {k} / {q} 匹', failReq: '今日のねらい：{type}', failEaten: '食べた数：{n} 匹', failWhy_starve: '理由：空腹が0になった。', failWhy_sunset: '理由：日没までにノルマを達成できなかった。', failWhy_notHome: 'ノルマは達成したが、日没までに巣へ戻れなかった。', hintHome: 'ノルマ達成！金色の矢印で巣へ', hintHungry: 'お腹ぺこぺこ…次の獲物は食べてもいい',
+    escaped: 'ウサギが穴に逃げこんだ', tired: '息切れ。歩いてスタミナを回復しよう',
+    caught: '{name}をつかまえた！', eat: '食べる', eatSub: '空腹 +{n}', keep: '持ち帰る', keepSub: 'ノルマ +1', notTarget: '今日のねらいではない',
+    paused: 'ポーズ', resume: 'つづける', restart: 'この日をやり直す', toTitle: 'タイトルへ',
+    fail_starve: 'お腹がすいて動けない…', fail_sunset: '日が沈んでしまった…', failSub: 'この日をもう一度。', retry: 'もう一度',
+    clear: '{d}日目クリア！', next: '次の日へ', allDone: '{wolf}の5日間をすべてクリア！', rotate: 'スマホを横にしてね',
+    sight: '視覚', smell: '嗅覚', cone: '視野', hintScent: 'ゆらゆらした筋はウサギのにおい。たどってみよう（風向きは右上）',
+  },
+};
+let lang = 'zh';
+function t(key, vars) {
+  let s = (STR[lang] && STR[lang][key]) || STR.en[key] || key;
+  if (vars) for (const k in vars) s = s.split('{' + k + '}').join(vars[k]);
+  return s;
+}
+
+/* ===================== 3. UTILS · SAVE · AUDIO ===================== */
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, k) => a + (b - a) * k;
+function angDiff(a, b) { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; }
+function turnToward(a, target, maxStep) { const d = angDiff(a, target); return a + clamp(d, -maxStep, maxStep); }
+function mulberry32(seed) { let s = seed >>> 0; return function () { s = (s + 0x6D2B79F5) >>> 0; let r = Math.imul(s ^ (s >>> 15), 1 | s); r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r; return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; }
+function hash2(x, y) { let h = (x * 374761393 + y * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; }
+function segDist(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay; const l2 = dx * dx + dy * dy;
+  const k = l2 ? clamp(((px - ax) * dx + (py - ay) * dy) / l2, 0, 1) : 0;
+  const qx = ax + dx * k - px, qy = ay + dy * k - py; return Math.sqrt(qx * qx + qy * qy);
+}
+
+const SAVE_KEY = 'wolfday-v1';
+const save = { unlocked: { scar: 1, ahui: 1 }, cleared: { scar: 0, ahui: 0 }, lang: null, mute: false, cone: true };
+function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s) Object.assign(save, s); } catch (e) { /* storage blocked */ } }
+function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* storage blocked */ } }
+
+// WebAudio synth — no files.
+let actx = null;
+function audioInit() { if (actx) return; try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } }
+function tone(freq, dur, type, vol, slideTo, delay) {
+  if (!actx || save.mute) return;
+  const t0 = actx.currentTime + (delay || 0);
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol || 0.15, t0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+}
+function noise(dur, vol, freq) {
+  if (!actx || save.mute) return;
+  const n = Math.floor(actx.sampleRate * dur), buf = actx.createBuffer(1, n, actx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+  src.buffer = buf; f.type = 'bandpass'; f.frequency.value = freq || 1200; g.gain.value = vol || 0.2;
+  src.connect(f).connect(g).connect(actx.destination); src.start();
+}
+const SFX = {
+  dash() { noise(0.28, 0.25, 900); },
+  catch() { tone(520, 0.12, 'triangle', 0.18); tone(780, 0.18, 'triangle', 0.18, null, 0.1); },
+  eat() { tone(300, 0.1, 'square', 0.08); tone(240, 0.12, 'square', 0.08, null, 0.12); },
+  keep() { tone(660, 0.1, 'triangle', 0.15); tone(880, 0.16, 'triangle', 0.15, null, 0.09); },
+  escape() { tone(500, 0.25, 'sine', 0.1, 200); },
+  clear() { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.22, 'triangle', 0.16, null, i * 0.12)); },
+  fail() { tone(330, 0.35, 'sine', 0.15, 160); tone(220, 0.5, 'sine', 0.12, 110, 0.3); },
+  howl() { tone(380, 1.2, 'sine', 0.12, 620); tone(620, 0.8, 'sine', 0.08, 420, 1.1); },
+  click() { tone(700, 0.05, 'square', 0.05); },
+};
+
+/* ===================== 4. WORLD GENERATION ===================== */
+let world = null;
+const grid = new Array(GN * GN);
+const qbuf = []; let qstamp = 0;
+
+function gridInsert(o, x0, y0, x1, y1) {
+  const c0 = clamp((x0 / CELL) | 0, 0, GN - 1), c1 = clamp((x1 / CELL) | 0, 0, GN - 1);
+  const r0 = clamp((y0 / CELL) | 0, 0, GN - 1), r1 = clamp((y1 / CELL) | 0, 0, GN - 1);
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) grid[r * GN + c].push(o);
+}
+// Fills and returns the shared qbuf. Never nest calls.
+function query(x, y, rad) {
+  qbuf.length = 0; qstamp++;
+  const c0 = clamp(((x - rad) / CELL) | 0, 0, GN - 1), c1 = clamp(((x + rad) / CELL) | 0, 0, GN - 1);
+  const r0 = clamp(((y - rad) / CELL) | 0, 0, GN - 1), r1 = clamp(((y + rad) / CELL) | 0, 0, GN - 1);
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+    const cell = grid[r * GN + c];
+    for (let i = 0; i < cell.length; i++) { const o = cell[i]; if (o.q !== qstamp) { o.q = qstamp; qbuf.push(o); } }
+  }
+  return qbuf;
+}
+const isSolid = (o) => o.kind === 'rock' || o.kind === 'tree';
+
+function genStream(rnd, kind) {
+  for (let tries = 0; tries < 30; tries++) {
+    const pts = []; let x, y, a;
+    if (kind === 0) { x = 500 + rnd() * 5000; y = -150; a = Math.PI / 2; }
+    else if (kind === 1) { x = -150; y = 500 + rnd() * 5000; a = 0; }
+    else { x = -150; y = rnd() * 1800; a = 0.7; }
+    const base = a; let ok = true;
+    while (x > -250 && x < WORLD + 250 && y > -250 && y < WORLD + 250 && pts.length < 400) {
+      pts.push(x, y);
+      a = base + clamp(a - base + (rnd() - 0.5) * 0.6, -0.85, 0.85);
+      x += Math.cos(a) * 140; y += Math.sin(a) * 140;
+      if (Math.hypot(x - DEN.x, y - DEN.y) < 480) ok = false;
+    }
+    pts.push(x, y);
+    if (ok) return { pts, w: 60 + rnd() * 30 };
+  }
+  return null;
+}
+
+function genWorld(seed, dayIdx) {
+  const rnd = mulberry32(seed);
+  for (let i = 0; i < grid.length; i++) grid[i] = [];
+  const windA = rnd() * TAU;
+  const w = { rocks: [], trees: [], bushes: [], holes: [], grass: [], streams: [], seed, windA, wx: Math.cos(windA), wy: Math.sin(windA) };
+  const okSpot = (x, y, r, denGap) => {
+    if (x < 150 || y < 150 || x > WORLD - 150 || y > WORLD - 150) return false;
+    if (Math.hypot(x - DEN.x, y - DEN.y) < denGap + r) return false;
+    const near = query(x, y, r + 100);
+    for (let i = 0; i < near.length; i++) {
+      const o = near[i];
+      if (o.kind === 'seg') { if (segDist(x, y, o.ax, o.ay, o.bx, o.by) < o.w / 2 + r + 12) return false; }
+      else if (Math.hypot(x - o.x, y - o.y) < o.r + r + 14) return false;
+    }
+    return true;
+  };
+  for (let k = 0; k < 3; k++) {
+    const s = genStream(rnd, k); if (!s) continue;
+    const path = new Path2D(); path.moveTo(s.pts[0], s.pts[1]);
+    for (let i = 2; i < s.pts.length; i += 2) path.lineTo(s.pts[i], s.pts[i + 1]);
+    s.path = path; w.streams.push(s);
+    for (let i = 0; i + 3 < s.pts.length; i += 2) {
+      const o = { kind: 'seg', ax: s.pts[i], ay: s.pts[i + 1], bx: s.pts[i + 2], by: s.pts[i + 3], w: s.w, q: 0 };
+      gridInsert(o, Math.min(o.ax, o.bx) - s.w, Math.min(o.ay, o.by) - s.w, Math.max(o.ax, o.bx) + s.w, Math.max(o.ay, o.by) + s.w);
+    }
+  }
+  const place = (n, kind, rMin, rMax, denGap, list, extra) => {
+    for (let i = 0, tries = 0; i < n && tries < n * 20; tries++) {
+      const r = rMin + Math.pow(rnd(), 1.8) * (rMax - rMin);
+      const x = rnd() * WORLD, y = rnd() * WORLD;
+      if (!okSpot(x, y, r, denGap)) continue;
+      const o = { kind, x, y, r, q: 0, s: rnd(), flip: rnd() < 0.5 };
+      if (extra) extra(o);
+      list.push(o); gridInsert(o, x - r, y - r, x + r, y + r); i++;
+    }
+  };
+  // r = collision radius on the ground. Sprites are picked by size so a big circle gets the big boulder.
+  place(200, 'rock', 18, 64, 300, w.rocks, (o) => { o.spr = o.r > 46 ? 'rock_l' : o.r > 28 ? 'rock_m' : 'rock_s'; });
+  place(60, 'tree', 20, 26, 380, w.trees, (o) => { o.spr = ['tree_acacia', 'tree_elm', 'tree_small'][(o.s * 3) | 0]; o.wid = o.spr === 'tree_small' ? 170 : o.spr === 'tree_elm' ? 260 : 300; });
+  place(150, 'bush', 40, 80, 320, w.bushes, (o) => { o.spr = o.s < 0.5 ? 'bush_a' : 'bush_b'; });
+  place(HOLES.count[dayIdx], 'hole', 20, 20, HOLES.gap[dayIdx], w.holes);
+  place(900, 'grass', 22, 34, 160, w.grass, (o) => { o.spr = o.s < 0.45 ? 'grass_l' : 'grass_s'; }); // decor, walk-through
+  return w;
+}
+
+/* ===================== 5. INPUT ===================== */
+const canvas = document.getElementById('game');
+const toastEl = document.getElementById('toast');
+const hintEl = document.getElementById('hint');
+const ctx = canvas.getContext('2d');
+let vw = 0, vh = 0, dpr = 1, U = 1;
+const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+const input = { x: 0, y: 0, mag: 0, dashPressed: false, keyRun: false, usedTouch: false };
+const keys = Object.create(null);
+const joy = { id: null, ox: 0, oy: 0, x: 0, y: 0, R: 60 };
+let dashPtr = null;
+
+function dashBtnPos() { return { x: vw - 92 * U, y: vh - 88 * U, r: 46 * U }; }
+function joyGhostPos() { return { x: 120 * U, y: vh - 100 * U }; }
+
+canvas.addEventListener('pointerdown', (e) => {
+  audioInit();
+  if (state !== 'play') return;
+  e.preventDefault();
+  const x = e.clientX, y = e.clientY, b = dashBtnPos();
+  if (e.pointerType !== 'mouse') input.usedTouch = true;
+  if (Math.hypot(x - b.x, y - b.y) < b.r * 1.5 || (x > vw * 0.6 && y > vh * 0.45 && e.pointerType !== 'mouse')) {
+    input.dashPressed = true; dashPtr = e.pointerId; return;
+  }
+  if (x < vw * 0.55 && joy.id === null) { joy.id = e.pointerId; joy.ox = x; joy.oy = y; joy.x = x; joy.y = y; }
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+}, { passive: false });
+canvas.addEventListener('pointermove', (e) => { if (e.pointerId === joy.id) { joy.x = e.clientX; joy.y = e.clientY; } });
+function endPtr(e) { if (e.pointerId === joy.id) joy.id = null; if (e.pointerId === dashPtr) dashPtr = null; }
+canvas.addEventListener('pointerup', endPtr);
+canvas.addEventListener('pointercancel', endPtr);
+canvas.addEventListener('lostpointercapture', endPtr);
+
+window.addEventListener('keydown', (e) => {
+  audioInit();
+  const k = e.key.toLowerCase();
+  keys[k] = true;
+  if (k === ' ' || k.startsWith('arrow')) e.preventDefault();
+  if (state === 'play' && (k === ' ') && !e.repeat) input.dashPressed = true;
+  if ((k === 'escape' || k === 'p') && !e.repeat) { if (state === 'play') pauseGame(); else if (state === 'pause') resumeGame(); }
+  if (k === 'enter' && !e.repeat) { const b = document.querySelector('[data-default]'); if (b) b.click(); }
+});
+window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; joy.id = null; if (state === 'play') pauseGame(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') pauseGame(); });
+// stop page zoom/scroll gestures
+['gesturestart', 'gesturechange', 'dblclick'].forEach((n) => document.addEventListener(n, (e) => e.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', (e) => { if (!e.target.closest || !e.target.closest('.panel')) e.preventDefault(); }, { passive: false });
+
+function readInput() {
+  let kx = 0, ky = 0;
+  if (keys.arrowleft || keys.a) kx -= 1; if (keys.arrowright || keys.d) kx += 1;
+  if (keys.arrowup || keys.w) ky -= 1; if (keys.arrowdown || keys.s) ky += 1;
+  if (kx || ky) {
+    const l = Math.hypot(kx, ky); const m = keys.shift ? 1 : 0.5;
+    input.x = kx / l * m; input.y = ky / l * m; input.mag = m; return;
+  }
+  if (joy.id !== null) {
+    let dx = joy.x - joy.ox, dy = joy.y - joy.oy; const R = joy.R * U; const l = Math.hypot(dx, dy);
+    if (l > R) { joy.ox = joy.x - dx / l * R; joy.oy = joy.y - dy / l * R; dx = joy.x - joy.ox; dy = joy.y - joy.oy; } // base follows thumb
+    input.x = dx / R; input.y = dy / R; input.mag = Math.min(1, l / R); return;
+  }
+  input.x = 0; input.y = 0; input.mag = 0;
+}
+
+/* ===================== 6. ENTITIES & AI ===================== */
+const REST = 0, ALERT = 1, FLEE = 2, EXHAUST = 3;
+const parts = []; for (let i = 0; i < 96; i++) parts.push({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: 1, kind: 0, r: 3, a: 0 });
+let partI = 0;
+const wolf = { fxT: 0, D: WOLVES.ahui, x: 0, y: 0, a: 0, v: 0, face: 1, mode: 'idle', stamina: 100, hunger: 100, dashT: 0, dashCD: 0, dashStart: false, phase: 0, inBush: null, inStream: false, tired: false };
+let rabbits = [];
+const probeRes = { bush: null, stream: false };
+
+function probe(x, y) {
+  probeRes.bush = null; probeRes.stream = false;
+  const near = query(x, y, 10);
+  for (let i = 0; i < near.length; i++) {
+    const o = near[i];
+    if (o.kind === 'bush') { if (Math.hypot(x - o.x, y - o.y) < o.r * 0.85) probeRes.bush = o; }
+    else if (o.kind === 'seg') { if (segDist(x, y, o.ax, o.ay, o.bx, o.by) < o.w / 2) probeRes.stream = true; }
+  }
+  return probeRes;
+}
+let hitNX = 0, hitNY = 0; // normal of the last obstacle contact
+function wolfDetect() { return DETECT[wolf.mode] * (wolf.inBush ? DETECT.bushMul : 1); }
+// Push e out of rocks/trees (jumpers skip rocks). Returns true on contact and leaves the contact normal in hitNX/hitNY.
+function collideSolids(e, rad, hop) {
+  let hit = false;
+  const near = query(e.x, e.y, rad + 70);
+  for (let i = 0; i < near.length; i++) {
+    const o = near[i]; if (!isSolid(o) || (hop && o.kind === 'rock')) continue;
+    const dx = e.x - o.x, dy = e.y - o.y, d = Math.hypot(dx, dy), min = o.r + rad;
+    if (d < min && d > 0.001) { e.x = o.x + dx / d * min; e.y = o.y + dy / d * min; hit = true; hitNX = dx / d; hitNY = dy / d; }
+  }
+  return hit;
+}
+function solidAt(x, y, rad, hop) {
+  if (x < 80 || y < 80 || x > WORLD - 80 || y > WORLD - 80) return true;
+  const near = query(x, y, rad + 70);
+  for (let i = 0; i < near.length; i++) { const o = near[i]; if (isSolid(o) && !(hop && o.kind === 'rock') && Math.hypot(x - o.x, y - o.y) < o.r + rad) return true; }
+  return false;
+}
+function overRock(x, y, rad) {
+  const near = query(x, y, rad + 70);
+  for (let i = 0; i < near.length; i++) { const o = near[i]; if (o.kind === 'rock' && Math.hypot(x - o.x, y - o.y) < o.r + rad) return o; }
+  return null;
+}
+// Heading a -> keep only the part that slides along the obstacle (never a dead stop).
+function slideHeading(a, nx, ny, prefSide) {
+  const hx = Math.cos(a), hy = Math.sin(a), dot = hx * nx + hy * ny;
+  if (dot >= 0) return a;
+  let tx = hx - dot * nx, ty = hy - dot * ny;
+  if (Math.hypot(tx, ty) < 0.2) { tx = -ny * prefSide; ty = nx * prefSide; }
+  return Math.atan2(ty, tx);
+}
+
+function updateWolf(dt) {
+  const W = wolf, D = W.D;
+  readInput();
+  const mag = input.mag;
+  W.dashStart = false;
+  if (input.dashPressed && W.dashCD <= 0 && W.stamina >= DASH.cost * 0.5) {
+    W.dashT = DASH.time; W.dashCD = DASH.cooldown; W.stamina = Math.max(0, W.stamina - DASH.cost); W.hunger -= HUNGER.dash;
+    if (mag > 0.1) W.a = turnToward(W.a, Math.atan2(input.y, input.x), 0.6);
+    W.v = D.dash; SFX.dash(); game.flags.dashed = true; W.dashStart = true;
+  }
+  input.dashPressed = false;
+  if (W.dashCD > 0) W.dashCD -= dt;
+
+  const slow = W.v < D.walk * 1.3;
+  const turnRate = D.turn * (W.dashT > 0 ? 0.3 : slow ? 1.7 : 1);
+  if (mag > 0.08) W.a = turnToward(W.a, Math.atan2(input.y, input.x), turnRate * dt);
+
+  let target = 0, mode = 'idle';
+  if (W.dashT > 0) { W.dashT -= dt; target = D.dash; mode = 'dash'; }
+  else if (mag > 0.08) {
+    if (mag > 0.8 && !W.tired && W.stamina > 0) { target = D.run; mode = 'run'; }
+    else { target = D.walk * (0.4 + 0.6 * Math.min(1, (mag - 0.08) / 0.72)); mode = 'sneak'; }
+  }
+  const p = probe(W.x, W.y);
+  W.inBush = p.bush; W.inStream = p.stream;
+  if (p.bush) target *= TERRAIN.bushSlow;
+  if (p.stream) target *= TERRAIN.streamSlow;
+  W.v += (target - W.v) * Math.min(1, dt * (target > W.v ? 3.5 : 5));
+  W.mode = mode;
+
+  W.x += Math.cos(W.a) * W.v * dt; W.y += Math.sin(W.a) * W.v * dt;
+  if (collideSolids(W, WOLF_R, false)) {
+    const na = slideHeading(W.a, hitNX, hitNY, (input.x * -hitNY + input.y * hitNX) >= 0 ? 1 : -1);
+    if (na !== W.a) { W.v *= Math.max(0.6, Math.abs(Math.cos(angDiff(W.a, na)))); W.a = na; }
+  }
+  W.x = clamp(W.x, 40, WORLD - 40); W.y = clamp(W.y, 40, WORLD - 40);
+  const c = Math.cos(W.a); if (c > 0.15) W.face = 1; else if (c < -0.15) W.face = -1; // side profile keeps its last facing
+
+  if (mode === 'run') { W.stamina -= D.runDrain * dt; if (W.stamina <= 0) { W.stamina = 0; W.tired = true; toast(t('tired'), 2); } }
+  else if (mode === 'idle') W.stamina += D.regenIdle * dt;
+  else if (mode === 'sneak') W.stamina += D.regenWalk * dt;
+  W.stamina = Math.min(D.stamina, W.stamina);
+  if (W.tired && W.stamina >= 25) W.tired = false;
+
+  W.hunger -= (HUNGER.base + (mode === 'run' || mode === 'dash' ? HUNGER.run : 0)) * D.hungerMul * dt;
+  W.phase += W.v * dt / 55; // one frame swap per 55 world units travelled
+}
+
+// ---- senses: 2 = seen (in the vision cone), 1 = only smelled, 0 = unknown ----
+function senseRabbit(r) {
+  const W = wolf, D = W.D, dx = r.x - W.x, dy = r.y - W.y, d = Math.hypot(dx, dy);
+  if (d < SENSE.near) return 2;
+  const sight = D.sight * (r.inBush ? SENSE.bushSight : 1);
+  if (d < sight && Math.abs(angDiff(W.a, Math.atan2(dy, dx))) < D.fov) return 2;
+  const down = -(dx * world.wx + dy * world.wy) / (d || 1); // 1 when the wolf is straight downwind of the rabbit
+  return d < D.smell * (1 + WIND.smell * down) ? 1 : 0;
+}
+// How far a rabbit notices the wolf: by the wolf's gait, cover, and the wind (wolf upwind = noticed from farther).
+function rabbitDetect(r, dx, dy, d) {
+  const up = (dx * world.wx + dy * world.wy) / (d || 1);
+  return wolfDetect() * (1 + WIND.rabbit * up);
+}
+
+function spawnRabbit(r, respawn) {
+  const rnd = Math.random;
+  for (let tries = 0; tries < 60; tries++) {
+    const a = rnd() * TAU;
+    const d = respawn ? 750 + rnd() * 900 : 420 + rnd() * 1380;
+    const cx = respawn ? wolf.x : DEN.x, cy = respawn ? wolf.y : DEN.y;
+    const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
+    if (x < 200 || y < 200 || x > WORLD - 200 || y > WORLD - 200) continue;
+    if (Math.hypot(x - DEN.x, y - DEN.y) < 420) continue;
+    if (solidAt(x, y, 30, false)) continue;
+    if (probe(x, y).stream) continue;
+    r.x = x; r.y = y; break;
+  }
+  r.maxSt = r.T.stamina * ((game.day && game.day.rStam) || 1);
+  r.a = rnd() * TAU; r.v = 0; r.state = REST; r.stamina = r.maxSt; r.timer = 0; r.phase = rnd() * 10; r.face = rnd() < 0.5 ? 1 : -1;
+  r.zigT = 0; r.zigDir = 1; r.hole = null; r.cover = null; r.alive = true; r.hop = 0; r.idleT = rnd() * 3; r.hopT = 0;
+  r.sense = 0; r.vis = 0; r.scent = 0; r.jx = 0; r.jy = 0; r.jukeCD = 0; r.stuckT = 0; r.inBush = null;
+}
+function makeRabbits(mix) {
+  rabbits = [];
+  for (const type in mix) for (let i = 0; i < mix[type]; i++) {
+    const r = { type, T: RABBITS[type] };
+    spawnRabbit(r, false); rabbits.push(r);
+  }
+}
+
+// Look-ahead steering: try headings fanning out from the desired one, keep the one with the longest clear run.
+const PROBE_D = [26, 52, 84, 120];
+function clearRun(x, y, a, rad, hop) {
+  const c = Math.cos(a), s = Math.sin(a);
+  for (let i = 0; i < PROBE_D.length; i++) if (solidAt(x + c * PROBE_D[i], y + s * PROBE_D[i], rad, hop)) return i / PROBE_D.length;
+  return 1;
+}
+function steer(r, desired) {
+  let best = desired, bs = -1e9;
+  for (let k = 0; k < 13; k++) {
+    const off = ((k + 1) >> 1) * (k & 1 ? 1 : -1) * 0.3; // 0, +.3, -.3, +.6, ...
+    const a = desired + off, run = clearRun(r.x, r.y, a, r.T.r + 4, r.T.hop);
+    if (run === 1 && k === 0) return a;
+    const sc = run * 3 - Math.abs(off) * 0.8 + (Math.abs(angDiff(r.a, a)) < 0.5 ? 0.3 : 0); // clear, on course, and not flip-flopping
+    if (sc > bs) { bs = sc; best = a; }
+  }
+  return best;
+}
+// Burrow (escape) or bush (hide) not in the wolf's direction.
+function pickCover(r, dx, dy, d) {
+  const near = query(r.x, r.y, RABBIT_AI.coverR); let hole = null, hd = 1e9, bush = null, bd = 1e9;
+  for (let i = 0; i < near.length; i++) {
+    const o = near[i]; if (o.kind !== 'hole' && o.kind !== 'bush') continue;
+    const ox = o.x - r.x, oy = o.y - r.y, od = Math.hypot(ox, oy);
+    if (od < 1 || (ox * dx + oy * dy) / (od * (d || 1)) < -0.2) continue; // behind us = towards the wolf
+    if (o.kind === 'hole' && od < RABBIT_AI.holeSeek && od < hd) { hd = od; hole = o; }
+    if (o.kind === 'bush' && od < bd && o !== r.lastBush) { bd = od; bush = o; }
+  }
+  r.hole = hole; r.cover = hole ? null : bush;
+}
+function alarmOthers(src) {
+  for (let i = 0; i < rabbits.length; i++) {
+    const o = rabbits[i]; if (o === src || !o.alive || o.state !== REST) continue;
+    if (Math.hypot(o.x - src.x, o.y - src.y) < RABBIT_AI.alarmR) { o.state = ALERT; o.timer = RABBIT_AI.alertTime * 0.7; o.alarmed = true; }
+  }
+}
+function startFlee(r, alarm) { // startle: bolt away at once
+  if (r.state !== FLEE) { r.a = steer(r, Math.atan2(r.y - wolf.y, r.x - wolf.x)); r.v = Math.max(r.v, r.T.speed * 0.9); }
+  r.state = FLEE; r.hole = null; r.cover = null; r.zigT = 0.2; r.coverT = 0;
+  if (alarm) alarmOthers(r);
+}
+function juke(r) { // sharp side-step away from the line of the wolf's dash
+  const side = (Math.cos(wolf.a) * (r.y - wolf.y) - Math.sin(wolf.a) * (r.x - wolf.x)) >= 0 ? 1 : -1;
+  r.a = steer(r, wolf.a + side * Math.PI * 0.5); r.v = r.T.speed * 1.15; r.state = FLEE; r.jukeCD = RABBIT_AI.jukeCD;
+  for (let k = 0; k < 5; k++) emit(r.x, r.y, (Math.random() - 0.5) * 120, (Math.random() - 0.5) * 120, 0.5, 2, 6);
+  game.stats.jukes++;
+}
+
+function updateRabbit(r, dt) {
+  if (!r.alive) { r.respawnT -= dt; if (r.respawnT <= 0) spawnRabbit(r, true); return; }
+  const T = r.T;
+  const dx = r.x - wolf.x, dy = r.y - wolf.y, d = Math.hypot(dx, dy);
+  if (d > 3200 && r.state === REST) return; // far & calm: skip work
+  const det = rabbitDetect(r, dx, dy, d);
+  const wolfLoud = wolf.mode === 'run' || wolf.mode === 'dash';
+  const px = r.x, py = r.y;
+  let targetV = 0;
+  if (r.jukeCD > 0) r.jukeCD -= dt;
+  if (wolf.dashStart && r.state !== EXHAUST && d < RABBIT_AI.jukeR && r.jukeCD <= 0 && Math.random() < T.juke) juke(r);
+
+  switch (r.state) {
+    case REST:
+      r.stamina = Math.min(r.maxSt, r.stamina + T.regen * dt);
+      r.idleT -= dt;
+      if (r.idleT <= 0) { r.idleT = 2 + Math.random() * 4; r.a = steer(r, r.a + (Math.random() - 0.5) * 2); r.hopT = 0.35; }
+      if (r.hopT > 0) { r.hopT -= dt; targetV = 60; }
+      if (d < det) { if (wolfLoud || d < det * 0.55) startFlee(r, true); else { r.state = ALERT; r.timer = RABBIT_AI.alertTime; } }
+      break;
+    case ALERT:
+      r.a = turnToward(r.a, Math.atan2(-dy, -dx), T.turn * dt); // watch the wolf
+      r.timer -= dt;
+      if ((wolfLoud && d < det) || d < det * 0.75) startFlee(r, true);
+      else if (r.timer <= 0) { if (d < det * (r.alarmed ? 1.3 : 1)) startFlee(r, false); else if (d > det * 1.2) { r.state = REST; r.alarmed = false; } }
+      break;
+    case FLEE: {
+      if (d > RABBIT_AI.calmDist) { r.state = REST; r.hole = null; r.cover = null; r.idleT = 1.5; break; }
+      let desired = Math.atan2(dy, dx);
+      r.coverT -= dt;
+      if (r.coverT <= 0) { pickCover(r, dx, dy, d); r.coverT = 0.6; }
+      const goal = r.hole || r.cover;
+      if (goal) {
+        const gx = goal.x - r.x, gy = goal.y - r.y, gd = Math.hypot(gx, gy);
+        if (r.hole && gd < r.hole.r + 4) { rabbitEscaped(r); return; }
+        if (r.cover && gd < r.cover.r * 0.5) { // reached a bush: hide if the wolf is not close, else keep running
+          r.lastBush = r.cover; r.cover = null;
+          if (d > RABBIT_AI.hideDist && !wolfLoud) { r.state = REST; r.idleT = 4; break; }
+        } else desired = Math.atan2(gy, gx);
+      } else if (d < RABBIT_AI.zigDist) {
+        r.zigT -= dt;
+        if (r.zigT <= 0) { r.zigDir = -r.zigDir; r.zigT = 0.3 + Math.random() * 0.5; }
+        desired += r.zigDir * T.zig;
+      }
+      const m = 350; // bend away from world edges
+      if (r.x < m || r.y < m || r.x > WORLD - m || r.y > WORLD - m) desired = turnToward(desired, Math.atan2(WORLD / 2 - r.y, WORLD / 2 - r.x), 1.2);
+      r.a = turnToward(r.a, steer(r, desired), T.turn * dt);
+      targetV = T.speed;
+      r.stamina -= T.drain * dt;
+      if (r.stamina <= 0) { r.stamina = 0; r.state = EXHAUST; r.timer = RABBIT_AI.exhaustTime; }
+      break;
+    }
+    case EXHAUST: // panting, creeping away
+      targetV = RABBIT_AI.exhaustSpeed;
+      r.a = turnToward(r.a, steer(r, Math.atan2(dy, dx)), T.turn * 0.3 * dt);
+      r.timer -= dt;
+      if (r.timer <= 0) { r.stamina = RABBIT_AI.recoverStamina; if (d < RABBIT_AI.calmDist) startFlee(r, false); else r.state = REST; }
+      break;
+  }
+  const p = probe(r.x, r.y); r.inBush = p.bush;
+  if (p.stream) targetV *= TERRAIN.streamSlow;
+  r.v += (targetV - r.v) * Math.min(1, dt * 6);
+  r.x += Math.cos(r.a) * r.v * dt; r.y += Math.sin(r.a) * r.v * dt;
+  if (collideSolids(r, T.r, T.hop)) {
+    r.a = slideHeading(r.a, hitNX, hitNY, r.zigDir);
+    if (r.stuckT > 0.2) { r.a = Math.atan2(hitNY, hitNX) + r.zigDir * 0.6; r.lastBush = r.cover; r.hole = null; r.cover = null; r.coverT = 1.5; } // pinned against a goal behind an obstacle: drop it, back off
+  }
+  r.hop = T.hop && overRock(r.x, r.y, T.r * 0.5) ? Math.min(1, r.hop + dt * 6) : Math.max(0, r.hop - dt * 6);
+  r.x = clamp(r.x, 60, WORLD - 60); r.y = clamp(r.y, 60, WORLD - 60);
+  const c = Math.cos(r.a); if (c > 0.15) r.face = 1; else if (c < -0.15) r.face = -1;
+  r.phase += r.v * dt / 40;
+  // stuck check (tests): fleeing but not actually moving for more than 0.5 s
+  if (r.state === FLEE && dt > 0) {
+    if (Math.hypot(r.x - px, r.y - py) / dt < 15) { r.stuckT += dt; if (r.stuckT > 0.5) { game.stats.stuck++; r.stuckT = -1e9; if (game.stats.log.length < 5) game.stats.log.push({ x: Math.round(r.x), y: Math.round(r.y), a: +r.a.toFixed(2), v: Math.round(r.v), type: r.type, goal: !!(r.hole || r.cover), solid: solidAt(r.x, r.y, T.r + 6, T.hop) }); } }
+    else r.stuckT = 0;
+  } else r.stuckT = 0;
+}
+
+/* ===================== 7. GAME FLOW ===================== */
+let state = 'title';
+const game = { wolfId: 'ahui', dayIdx: 0, day: null, t: 0, kept: 0, quotaDone: false, flags: {}, catchR: null, catchT: 0, clearT: 0, failReason: '', eaten: 0, ring: 0, stats: { stuck: 0, jukes: 0, log: [] } };
+const cam = { x: DEN.x, y: DEN.y, s: 1 };
+
+// Sets up a complete fresh day (world, wolf, rabbits, timers) so anything drawn behind the briefing is the new day.
+function initDay(wolfId, dayIdx) {
+  game.wolfId = wolfId; game.dayIdx = dayIdx; game.day = DAYS[wolfId][dayIdx];
+  world = genWorld((dayIdx + 1) * 7919 + (wolfId === 'scar' ? 104729 : 1299709), dayIdx);
+  const D = WOLVES[wolfId];
+  Object.assign(wolf, { D, x: DEN.x, y: DEN.y + DEN.r + 40, a: Math.PI / 5, v: 0, face: 1, mode: 'idle', stamina: D.stamina, hunger: HUNGER.start, dashT: 0, dashCD: 0, dashStart: false, phase: 0, tired: false, inBush: null, inStream: false, fxT: 0 });
+  makeRabbits(game.day.mix);
+  game.t = 0; game.kept = 0; game.eaten = 0; game.quotaDone = false; game.catchR = null; game.failReason = ''; game.ring = 0;
+  game.flags = { tutorial: dayIdx === 0 };
+  for (let i = 0; i < parts.length; i++) parts[i].life = 0;
+  cam.x = wolf.x; cam.y = wolf.y;
+  joy.id = null; dashPtr = null; input.dashPressed = false;
+  hideToast(); showHint('');
+}
+function startDay(wolfId, dayIdx) { initDay(wolfId, dayIdx); setState('play'); }
+
+function rabbitEscaped(r) {
+  r.alive = false; r.respawnT = RABBIT_AI.respawn;
+  toast(t('escaped'), 2.2);
+  if (Math.hypot(r.x - wolf.x, r.y - wolf.y) < 900) SFX.escape();
+}
+function countsForQuota(r) { return !game.day.req || r.type === game.day.req; }
+
+function tryCatch() {
+  const W = wolf, reachOut = W.D.len * 0.42;
+  const hx = W.x + Math.cos(W.a) * reachOut, hy = W.y + Math.sin(W.a) * reachOut; // the snout does the catching
+  for (let i = 0; i < rabbits.length; i++) {
+    const r = rabbits[i]; if (!r.alive) continue;
+    const reach = r.T.r * 1.8 + (W.mode === 'dash' ? 8 : 2);
+    if (Math.abs(r.x - hx) > reach || Math.abs(r.y - hy) > reach) continue;
+    if (Math.hypot(r.x - hx, r.y - hy) > reach) continue;
+    if (W.mode === 'dash' || r.state === EXHAUST) {
+      r.alive = false; r.respawnT = RABBIT_AI.respawn;
+      game.catchR = r; game.catchT = 3; W.v *= 0.2; W.dashT = 0; game.flags.exhDone = true;
+      SFX.catch(); setState('catch'); return;
+    }
+  }
+}
+function resolveCatch(choice) {
+  const r = game.catchR; if (!r) return;
+  if (choice === 'keep' && countsForQuota(r)) { game.kept++; SFX.keep(); }
+  else { wolf.hunger = Math.min(HUNGER.max, wolf.hunger + HUNGER.eat); game.eaten++; SFX.eat(); }
+  game.catchR = null;
+  if (!game.quotaDone && game.kept >= game.day.quota) { game.quotaDone = true; toast(t('hintHome'), 4); }
+  setState('play');
+}
+
+// ---- tutorial hints: each one is tied to what the player is doing, not to a timer ----
+let hintShown = '';
+const HINT_KEY = { steer: 'hintMove', run: 'hintRun', sneak: 'hintSneak', dash: 'hintDash', exh: 'hintExh', scent: 'hintScent' };
+function showHint(id) {
+  if (id === hintShown) return;
+  hintShown = id;
+  if (!id) { hintEl.classList.remove('show'); return; }
+  const kb = id === 'exh' || id === 'scent' ? '' : (!input.usedTouch && !isTouch ? '_k' : '_t');
+  hintEl.textContent = t(HINT_KEY[id] + kb); hintEl.classList.add('show');
+}
+function onScreen(x, y) { const sx = toSX(x), sy = toSY(y); return sx > 0 && sx < vw && sy > 0 && sy < vh; }
+function updateHints(dt) {
+  const f = game.flags; if (!f.tutorial) return;
+  if (f.sx === undefined) { f.sx = wolf.x; f.sy = wolf.y; f.runT = 0; f.sneakT = 0; f.scentT = 0; }
+  if (Math.hypot(wolf.x - f.sx, wolf.y - f.sy) > 120) f.steerDone = true;
+  if (wolf.mode === 'run') f.runT += dt;
+  if (f.runT >= 1) f.runDone = true;
+  const dashRange = wolf.D.dash * DASH.time;
+  let calmD = 1e9, chase = false, exh = false, smelled = false;
+  for (let i = 0; i < rabbits.length; i++) {
+    const r = rabbits[i]; if (!r.alive || !r.sense) continue; // the tutorial only talks about rabbits the wolf can sense
+    if (r.sense === 1) { smelled = true; continue; }
+    const d = Math.hypot(r.x - wolf.x, r.y - wolf.y);
+    if (r.state === REST || r.state === ALERT) { if (d < calmD) calmD = d; }
+    else if (d < dashRange * 2 && onScreen(r.x, r.y)) { chase = true; if (r.state === EXHAUST) exh = true; }
+  }
+  const sneakNear = calmD < DETECT.sneak * 1.5;
+  if (sneakNear && wolf.mode === 'sneak') f.sneakT += dt;
+  if (f.sneakT >= 1) f.sneakDone = true;
+  if (hintShown === 'scent') { f.scentT += dt; if (f.scentT > 5 || calmD < 1e9) f.scentDone = true; }
+  let id = '';
+  if (exh && !f.exhDone) id = 'exh';
+  else if (chase && !f.dashed) id = 'dash';
+  else if (sneakNear && !f.sneakDone) id = 'sneak';
+  else if (smelled && !f.scentDone && f.steerDone) id = 'scent';
+  else if (!f.steerDone) id = 'steer';
+  else if (!f.runDone) id = 'run';
+  showHint(id);
+}
+
+// ---- particles (world x/y on the ground, z = height): splash, leaves, dust ----
+function emit(x, y, vx, vy, life, kind, r) {
+  const p = parts[partI]; partI = (partI + 1) % parts.length;
+  p.x = x; p.y = y; p.z = kind === 0 ? 4 : 10; p.vz = kind === 0 ? 120 + Math.random() * 80 : kind === 1 ? 40 : 20;
+  p.vx = vx; p.vy = vy; p.life = p.max = life; p.kind = kind; p.r = r; p.a = Math.random() * TAU;
+}
+function terrainFx(dt) {
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i]; if (p.life <= 0) continue;
+    p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.95; p.vy *= 0.95;
+    p.z = Math.max(0, p.z + p.vz * dt); p.vz -= (p.kind === 0 ? 520 : p.kind === 1 ? 60 : 10) * dt;
+  }
+  wolf.fxT -= dt;
+  if (wolf.fxT > 0 || wolf.v < 40) return;
+  if (wolf.inStream) {
+    wolf.fxT = 0.035;
+    for (let k = 0; k < 3; k++) { const a = Math.random() * TAU, sp = 40 + Math.random() * 90; emit(wolf.x + Math.cos(a) * 26, wolf.y + Math.sin(a) * 18, Math.cos(a) * sp, Math.sin(a) * sp, 0.6, 0, 3 + Math.random() * 3); }
+  } else if (wolf.inBush) {
+    wolf.fxT = 0.09;
+    const a = Math.random() * TAU, sp = 30 + Math.random() * 50; emit(wolf.x + Math.cos(a) * 30, wolf.y + Math.sin(a) * 20, Math.cos(a) * sp, Math.sin(a) * sp, 0.9, 1, 5 + Math.random() * 3);
+  } else if (wolf.mode === 'dash' || wolf.mode === 'run') {
+    wolf.fxT = wolf.mode === 'dash' ? 0.03 : 0.12;
+    emit(wolf.x - Math.cos(wolf.a) * 40, wolf.y - Math.sin(wolf.a) * 30, (Math.random() - 0.5) * 40, (Math.random() - 0.5) * 40, 0.6, 2, 7);
+  }
+}
+
+// Senses each frame: what the wolf perceives, with smooth fade in/out. Also the detection ring state.
+function updateSenses(dt) {
+  const det = wolfDetect(); let nd = 1e9;
+  for (let i = 0; i < rabbits.length; i++) {
+    const r = rabbits[i];
+    r.sense = r.alive ? senseRabbit(r) : 0;
+    const k = Math.min(1, dt * SENSE.fade);
+    r.vis += ((r.sense === 2 ? 1 : 0) - r.vis) * k;
+    r.scent += ((r.sense === 1 ? 1 : 0) - r.scent) * k;
+    if (r.sense === 1) { // the wisp marks roughly where the rabbit is, not exactly
+      r.jx = clamp(r.jx + (Math.random() - 0.5) * 200 * dt, -50, 50); r.jy = clamp(r.jy + (Math.random() - 0.5) * 200 * dt, -50, 50);
+    }
+    if (r.sense && r.alive && (r.state === REST || r.state === ALERT)) { const d = Math.hypot(r.x - wolf.x, r.y - wolf.y); if (d < nd) nd = d; }
+  }
+  game.ring = nd < det * 1.4 ? 2 : nd < Math.max(det * 2, 450) ? 1 : 0;
+}
+
+function updatePlay(dt) {
+  game.t += dt;
+  updateWolf(dt);
+  for (let i = 0; i < rabbits.length; i++) updateRabbit(rabbits[i], dt);
+  updateSenses(dt);
+  tryCatch();
+  terrainFx(dt);
+  updateHints(dt);
+  if (state !== 'play') return;
+  const f = game.flags;
+  if (!f.warned && game.t >= game.day.len * 0.75) { f.warned = true; toast(t('warnSunset'), 4); tone(440, 0.2, 'triangle', 0.12); tone(330, 0.3, 'triangle', 0.12, null, 0.2); }
+  if (wolf.hunger < 25 && !f.hungry) { f.hungry = true; toast(t('hintHungry'), 3); }
+  if (wolf.hunger <= 0) { wolf.hunger = 0; return failDay('starve'); }
+  if (game.quotaDone && Math.hypot(wolf.x - DEN.x, wolf.y - DEN.y) < DEN.r + 30) return clearDay();
+  if (game.t >= game.day.len) return failDay('sunset');
+}
+function failDay(reason) { game.failReason = reason; SFX.fail(); setState('fail'); }
+function clearDay() {
+  const id = game.wolfId, d = game.dayIdx + 1;
+  save.cleared[id] = Math.max(save.cleared[id] || 0, d);
+  save.unlocked[id] = Math.max(save.unlocked[id] || 1, Math.min(5, d + 1));
+  writeSave();
+  wolf.x = DEN.x + 40; wolf.y = DEN.y + DEN.r + 30; wolf.a = Math.PI; wolf.face = -1; wolf.v = 0; wolf.mode = 'idle';
+  game.clearT = 0;
+  if (id === 'scar') SFX.howl(); else SFX.clear();
+  setState('clear');
+}
+function pauseGame() { if (state === 'play') setState('pause'); }
+function resumeGame() { if (state === 'pause') setState('play'); }
+
+/* ===================== 8. RENDERING (world, side 3/4 view) ===================== */
+const PAL = { grass: '#B79B58', grassDark: '#9E8549', grassLight: '#CDB477', sage: '#7F8A55', blade: '#8E7840', bladeLight: '#D9C38A', outside: '#7E6A40',
+  bank: '#B9A27A', mud: '#7D6C4E', water: '#6A8C98', waterDeep: '#4C6A76', waterHi: '#A8BFC2', shadow: 'rgba(40,30,15,0.30)', gold: '#E2B04A' };
+let time = 0;
+let vs = 1; // the scale the world is drawn at this frame (cam.s, or zoomed in on the clear screen)
+const toSX = (x) => (x - cam.x) * vs + vw / 2;
+const toSY = (y) => (y - cam.y) * vs * ISO + vh / 2;
+
+function resize() {
+  vw = window.innerWidth; vh = window.innerHeight;
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr);
+  canvas.style.width = vw + 'px'; canvas.style.height = vh + 'px';
+  U = clamp(Math.min(vh / 390, vw / 844), 0.85, 1.5);
+  cam.s = clamp(vh / 560, 0.55, 1.1);
+  toastEl.style.top = Math.round(62 * U) + 'px';
+  const portrait = isTouch && vh > vw;
+  document.getElementById('rotate').style.display = portrait ? 'flex' : 'none';
+  if (portrait && state === 'play') pauseGame();
+}
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 200));
+
+// Ground: one seamless 512-unit tile (patches, dry blades, grain), repeated and squashed with the ground plane.
+let groundPat = null;
+function makeGround() {
+  const T = 512, c = document.createElement('canvas'); c.width = c.height = T;
+  const g = c.getContext('2d'), rnd = mulberry32(42);
+  g.fillStyle = PAL.grass; g.fillRect(0, 0, T, T);
+  const wrap = (fn) => { for (const ox of [-T, 0, T]) for (const oy of [-T, 0, T]) fn(ox, oy); };
+  const blobs = (col, n, rMin, rMax, alpha) => {
+    g.fillStyle = col; g.globalAlpha = alpha;
+    for (let i = 0; i < n; i++) { const x = rnd() * T, y = rnd() * T, r = rMin + rnd() * (rMax - rMin); wrap((ox, oy) => { g.beginPath(); g.ellipse(x + ox, y + oy, r, r * 0.7, 0, 0, TAU); g.fill(); }); }
+  };
+  blobs(PAL.grassDark, 26, 30, 90, 0.32); blobs(PAL.grassLight, 22, 25, 70, 0.28); blobs(PAL.sage, 12, 30, 80, 0.2);
+  g.lineCap = 'round'; g.globalAlpha = 0.5;
+  for (let i = 0; i < 520; i++) {
+    const x = rnd() * T, y = rnd() * T, len = 8 + rnd() * 12, a = -Math.PI / 2 + (rnd() - 0.5) * 1.3;
+    g.strokeStyle = rnd() < 0.55 ? PAL.blade : PAL.bladeLight; g.lineWidth = 1.5 + rnd() * 1.2;
+    wrap((ox, oy) => { g.beginPath(); g.moveTo(x + ox, y + oy); g.lineTo(x + ox + Math.cos(a) * len, y + oy + Math.sin(a) * len); g.stroke(); });
+  }
+  g.globalAlpha = 1;
+  const id = g.getImageData(0, 0, T, T), d = id.data;
+  for (let i = 0; i < d.length; i += 4) { const n = (rnd() - 0.5) * 16; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  g.putImageData(id, 0, 0);
+  groundPat = ctx.createPattern(c, 'repeat');
+}
+const view = { x0: 0, y0: 0, x1: 0, y1: 0 };
+function groundTransform() { ctx.setTransform(dpr * vs, 0, 0, dpr * vs * ISO, dpr * (vw / 2 - cam.x * vs), dpr * (vh / 2 - cam.y * vs * ISO)); }
+function drawGround() {
+  ctx.fillStyle = PAL.outside; ctx.fillRect(view.x0, view.y0, view.x1 - view.x0, view.y1 - view.y0);
+  const gx0 = Math.max(0, view.x0), gy0 = Math.max(0, view.y0), gx1 = Math.min(WORLD, view.x1), gy1 = Math.min(WORLD, view.y1);
+  if (gx1 > gx0 && gy1 > gy0) { ctx.fillStyle = groundPat; ctx.fillRect(gx0, gy0, gx1 - gx0, gy1 - gy0); }
+}
+function drawStreams() {
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const s of world.streams) {
+    ctx.strokeStyle = PAL.bank; ctx.lineWidth = s.w + 30; ctx.stroke(s.path);
+    ctx.strokeStyle = PAL.mud; ctx.lineWidth = s.w + 8; ctx.stroke(s.path);
+    ctx.strokeStyle = PAL.waterDeep; ctx.lineWidth = s.w; ctx.stroke(s.path);
+    ctx.strokeStyle = PAL.water; ctx.lineWidth = s.w - 16; ctx.stroke(s.path);
+    ctx.strokeStyle = PAL.waterHi; ctx.lineWidth = 5; ctx.setLineDash([22, 60]); ctx.lineDashOffset = -time * 40; ctx.stroke(s.path); ctx.setLineDash([]);
+  }
+}
+
+// Draw sprite `name` standing on world point (x, y). k = world units per sprite pixel.
+function spr(name, x, y, k, flip, alpha, sy, lift) {
+  const im = IMG[name]; if (!ready(im) || alpha <= 0.01) return;
+  const w = im.naturalWidth * k * vs, h = im.naturalHeight * k * vs * (sy || 1);
+  ctx.globalAlpha = alpha;
+  ctx.setTransform(flip ? -dpr : dpr, 0, 0, dpr, dpr * toSX(x), dpr * (toSY(y) - (lift || 0) * vs));
+  ctx.drawImage(im, -w / 2, -h, w, h);
+}
+const kFor = (name, worldW) => { const im = IMG[name]; return ready(im) ? worldW / im.naturalWidth : 0; };
+
+// props: anchor y (front edge of the footprint), sprite width, how much to fade when the wolf is behind it
+function propInfo(o) {
+  if (o.kind === 'rock') return { ay: o.y + o.r * 0.55, w: o.r * 2.5, fade: o.spr === 'rock_s' ? 1 : 0.5 };
+  if (o.kind === 'tree') return { ay: o.y + o.r * 0.5, w: o.wid, fade: 0.42 };
+  if (o.kind === 'bush') return { ay: o.y + o.r * 0.45, w: o.r * 2.6, fade: 0.6 };
+  if (o.kind === 'grass') return { ay: o.y, w: o.r * 2.6, fade: 0.7 };
+  return { ay: o.y + 16, w: 120, fade: 1 }; // hole
+}
+const wrect = { x0: 0, y0: 0, x1: 0, y1: 0 };
+function behindFade(name, x, ay, worldW, fade) { // fade a prop that hides the wolf
+  if (fade >= 1 || state !== 'play') return 1;
+  const im = IMG[name]; if (!ready(im)) return 1;
+  const w = worldW * vs, h = im.naturalHeight * worldW / im.naturalWidth * vs, sx = toSX(x), sy = toSY(ay);
+  return sx - w / 2 < wrect.x1 && sx + w / 2 > wrect.x0 && sy - h < wrect.y1 && sy > wrect.y0 ? fade : 1;
+}
+
+function wolfFrame(W) {
+  const id = W.D.id;
+  if (W.mode === 'dash') return id + '_dash';
+  if (W.v < 25) return id + '_idle';
+  const f = Math.floor(W.phase) & 1;
+  if (W.v < W.D.walk * 1.2) return f ? id + '_runA' : id + '_idle'; // sneaking walk
+  return f ? id + '_runA' : id + '_runB';
+}
+function drawWolf() {
+  const W = wolf, k = kFor(W.D.id + '_idle', W.D.len); if (!k) return;
+  if (state === 'clear' && W.D.id === 'scar') { spr('scar_idle', W.x, W.y, k, W.face < 0, 1, 1, 0); return; }
+  const run = W.v > W.D.walk * 1.2;
+  const lift = W.mode === 'dash' ? 16 : run ? Math.abs(Math.sin(W.phase * Math.PI)) * 6 : 0;
+  spr(wolfFrame(W), W.x, W.y, k, W.face < 0, 1, W.mode === 'sneak' ? 0.93 : 1, lift);
+}
+function rabbitFrame(r) {
+  const n = r.type;
+  if (r.state === EXHAUST) return n + '_pant';
+  if (r.v > 90) return (Math.floor(r.phase) & 1) ? n + '_runA' : n + '_runB';
+  if (r.v > 20) return n + '_runA';
+  return n + '_rest';
+}
+function drawRabbit(r) {
+  const k = kFor(r.type + '_rest', r.T.len); if (!k) return;
+  const sy = r.state === EXHAUST ? 1 + 0.06 * Math.sin(time * 9 + r.phase) : r.state === ALERT ? 1.06 : 1;
+  spr(rabbitFrame(r), r.x, r.y, k, r.face < 0, r.vis, sy, r.hop * 20);
+}
+const PUPS = [['pup_sit', -78, 92], ['pup_stand', -18, 110], ['pup_play', 46, 96]];
+function drawPup(i) {
+  const p = PUPS[i], k = kFor(p[0], 64); if (!k) return;
+  const cheer = state === 'clear', hop = cheer ? Math.abs(Math.sin(time * 6 + i * 1.3)) * 16 : 0;
+  spr(p[0], DEN.x + p[1], DEN.y + p[2], k, i === 2, 1, 1, hop);
+}
+
+// Ground overlays: vision cone and the (wind-stretched) ring where rabbits would notice the wolf.
+function drawCone() {
+  const W = wolf, D = W.D, g = ctx.createRadialGradient(W.x, W.y, 0, W.x, W.y, D.sight);
+  g.addColorStop(0, 'rgba(255,244,214,0.26)'); g.addColorStop(0.7, 'rgba(255,244,214,0.10)'); g.addColorStop(1, 'rgba(255,244,214,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(W.x, W.y); ctx.arc(W.x, W.y, D.sight, W.a - D.fov, W.a + D.fov); ctx.closePath(); ctx.fill();
+}
+function drawDetectRing() {
+  const det = wolfDetect(), hot = game.ring === 2, z = 1 / vs;
+  ctx.beginPath();
+  for (let i = 0; i <= 48; i++) {
+    const a = i / 48 * TAU, rr = det * (1 + WIND.rabbit * Math.cos(a - world.windA));
+    const x = wolf.x + Math.cos(a) * rr, y = wolf.y + Math.sin(a) * rr; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+  }
+  ctx.fillStyle = hot ? 'rgba(200,110,50,0.10)' : 'rgba(255,248,230,0.05)'; ctx.fill();
+  ctx.strokeStyle = hot ? 'rgba(214,120,56,0.7)' : 'rgba(255,248,230,0.4)'; ctx.lineWidth = 2.5 * z; ctx.setLineDash([12 * z, 10 * z]); ctx.stroke(); ctx.setLineDash([]);
+}
+function shadow(x, y, rx) { ctx.moveTo(x + 8 + rx, y + 4); ctx.ellipse(x + 8, y + 4, rx, rx * 0.5, 0, 0, TAU); }
+
+// Scent wisps: pale strands drifting downwind from roughly where a smelled rabbit is.
+function drawScent(r) {
+  const a = r.scent; if (a < 0.03) return;
+  const bx = toSX(r.x + r.jx), by = toSY(r.y + r.jy), s = vs, wl = Math.hypot(world.wx, world.wy * ISO), wx = world.wx / wl, wy = world.wy * ISO / wl;
+  ctx.lineCap = 'round';
+  for (let k = 0; k < 3; k++) {
+    const ph = (time * 0.5 + k / 3 + r.phase * 0.05) % 1;
+    const al = a * Math.sin(ph * Math.PI), lw = (k === 1 ? 7 : 5) * s * 1.3;
+    ctx.beginPath();
+    for (let j = 0; j <= 10; j++) {
+      const u = j / 10, d = (ph * 90 + u * 80) * s, wob = Math.sin(u * 7 + time * 3 + k * 2) * 12 * s;
+      const x = bx + (k - 1) * 22 * s + wx * d - wy * wob, y = by - (u * 70 + ph * 36) * s + wy * d + wx * wob;
+      j ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.strokeStyle = 'rgba(70,48,24,' + (al * 0.35).toFixed(3) + ')'; ctx.lineWidth = lw + 4 * s; ctx.stroke(); // dark rim so it reads on pale grass
+    ctx.strokeStyle = 'rgba(250,242,220,' + (al * 0.95).toFixed(3) + ')'; ctx.lineWidth = lw; ctx.stroke();
+  }
+}
+function drawFx() {
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i]; if (p.life <= 0) continue;
+    const k = p.life / p.max, x = toSX(p.x), y = toSY(p.y) - p.z * vs, r = p.r * vs * 1.4;
+    if (p.kind === 0) { ctx.fillStyle = 'rgba(206,224,226,' + (0.9 * k).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(x, y, r * (0.6 + 0.4 * k), 0, TAU); ctx.fill(); }
+    else if (p.kind === 1) { ctx.fillStyle = 'rgba(112,124,70,' + k.toFixed(3) + ')'; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.5, p.a + (1 - k) * 4, 0, TAU); ctx.fill(); }
+    else { ctx.fillStyle = 'rgba(196,174,128,' + (0.45 * k).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(x, y, r * (1.8 - k), 0, TAU); ctx.fill(); }
+  }
+}
+function drawTerrainCue() { // small badge above the wolf when water or a bush slows it
+  if (!wolf.inStream && !wolf.inBush) return;
+  const water = wolf.inStream, x = toSX(wolf.x), y = toSY(wolf.y) - wolf.D.len * 0.95 * vs - 10;
+  ctx.fillStyle = 'rgba(24,20,14,0.78)'; ctx.strokeStyle = 'rgba(241,232,214,0.7)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(x, y, 12, 0, TAU); ctx.fill(); ctx.stroke();
+  if (water) { ctx.fillStyle = '#9FC0C8'; ctx.beginPath(); ctx.moveTo(x, y - 7); ctx.bezierCurveTo(x + 6, y, x + 6, y + 6, x, y + 6); ctx.bezierCurveTo(x - 6, y + 6, x - 6, y, x, y - 7); ctx.fill(); }
+  else { ctx.fillStyle = '#9AA868'; ctx.beginPath(); ctx.ellipse(x, y, 7.5, 4, -0.7, 0, TAU); ctx.fill(); }
+}
+function drawHowl() {
+  const x = toSX(wolf.x) - wolf.face * wolf.D.len * 0.3 * vs, y = toSY(wolf.y) - wolf.D.len * 0.95 * vs;
+  ctx.strokeStyle = 'rgba(247,238,219,0.8)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  for (let i = 0; i < 3; i++) {
+    const k = ((time * 0.8 + i / 3) % 1), rr = 20 + k * 90;
+    ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.arc(x, y, rr, -Math.PI * 0.8, -Math.PI * 0.2); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+function heart(x, y, s) { ctx.beginPath(); ctx.moveTo(x, y + s); ctx.bezierCurveTo(x - s * 2, y - s * 0.4, x - s * 0.8, y - s * 1.8, x, y - s * 0.6); ctx.bezierCurveTo(x + s * 0.8, y - s * 1.8, x + s * 2, y - s * 0.4, x, y + s); ctx.fill(); }
+
+const drawList = [];
+function renderWorld() {
+  if (!groundPat) makeGround();
+  vs = state === 'clear' ? cam.s * 1.5 : cam.s;
+  if (state === 'clear') { cam.x = lerp(cam.x, DEN.x, 0.08); cam.y = lerp(cam.y, DEN.y + 60, 0.08); }
+  else if (state === 'play') {
+    const lx = wolf.x + Math.cos(wolf.a) * wolf.v * 0.35, ly = wolf.y + Math.sin(wolf.a) * wolf.v * 0.35;
+    cam.x = lerp(cam.x, lx, 0.1); cam.y = lerp(cam.y, ly, 0.1);
+  }
+  const hx = vw / 2 / vs + 60, hy = vh / 2 / (vs * ISO) + 60;
+  view.x0 = cam.x - hx; view.x1 = cam.x + hx; view.y0 = cam.y - hy; view.y1 = cam.y + hy;
+  const W = wolf, wsx = toSX(W.x), wsy = toSY(W.y);
+  wrect.x0 = wsx - W.D.len * 0.3 * vs; wrect.x1 = wsx + W.D.len * 0.3 * vs; wrect.y0 = wsy - W.D.len * 0.6 * vs; wrect.y1 = wsy - W.D.len * 0.1 * vs;
+
+  // gather everything that stands up; tall things whose base is below the screen still reach into it
+  const near = query(cam.x, cam.y + 350, Math.max(hx, hy + 350) + 100);
+  drawList.length = 0;
+  for (let i = 0; i < near.length; i++) {
+    const o = near[i]; if (o.kind === 'seg') continue;
+    if (o.x < view.x0 - 200 || o.x > view.x1 + 200 || o.y < view.y0 || o.y > view.y1 + (o.kind === 'tree' ? 700 : 260)) continue;
+    drawList.push(o);
+  }
+  for (let i = 0; i < rabbits.length; i++) { const r = rabbits[i]; if (r.alive && r.vis > 0.02 && r.x > view.x0 && r.x < view.x1 && r.y > view.y0 && r.y < view.y1 + 150) drawList.push(r); }
+  drawList.push(W, DEN);
+  if (game.wolfId === 'ahui') drawList.push(PUPS[0], PUPS[1], PUPS[2]);
+  const key = (o) => o === W ? W.y : o === DEN ? DEN.y : o.T ? o.y : o.length ? DEN.y + o[2] : o.y;
+  drawList.sort((a, b) => key(a) - key(b));
+
+  groundTransform();
+  drawGround();
+  drawStreams();
+  ctx.fillStyle = PAL.shadow; ctx.beginPath();
+  for (let i = 0; i < drawList.length; i++) {
+    const o = drawList[i];
+    if (o === W) shadow(W.x, W.y, W.D.len * 0.36);
+    else if (o.T) { if (r_visible(o)) shadow(o.x, o.y, o.T.len * 0.36); }
+    else if (o.kind === 'tree') shadow(o.x + 20, o.y + 10, o.wid * 0.34);
+    else if (o.kind === 'rock') shadow(o.x, o.y + o.r * 0.2, o.r * 1.15);
+    else if (o.kind === 'bush') shadow(o.x, o.y + o.r * 0.2, o.r * 1.1);
+  }
+  ctx.fill();
+  if (state === 'play' && save.cone !== false) drawCone();
+  if (state === 'play' && game.ring > 0) drawDetectRing();
+
+  for (let i = 0; i < drawList.length; i++) {
+    const o = drawList[i];
+    if (o === W) drawWolf();
+    else if (o === DEN) { const k = kFor('den', 330); if (k) spr('den', DEN.x, DEN.y + 60, k, false, 1, 1, 0); }
+    else if (o.T) drawRabbit(o);
+    else if (o.length) drawPup(PUPS.indexOf(o));
+    else if (o.kind === 'hole') { const k = kFor('burrow', 120); if (k) spr('burrow', o.x, o.y + 16, k, o.flip, 1, 1, 0); }
+    else {
+      const p = propInfo(o), k = kFor(o.spr, p.w);
+      if (k) spr(o.spr, o.x, p.ay, k, o.flip, o.y > W.y ? behindFade(o.spr, o.x, p.ay, p.w, p.fade) : 1, 1, 0);
+    }
+  }
+  ctx.globalAlpha = 1; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawFx();
+  if (state === 'play') {
+    for (let i = 0; i < rabbits.length; i++) if (rabbits[i].alive) drawScent(rabbits[i]);
+    drawTerrainCue();
+  }
+  if (state === 'clear') {
+    if (game.wolfId === 'scar') drawHowl();
+    else { ctx.fillStyle = '#D9867A'; for (let i = 0; i < 3; i++) heart(toSX(DEN.x + PUPS[i][1]) + 6, toSY(DEN.y + PUPS[i][2]) - 70 * vs - (time * 30 + i * 20) % 30, 5); }
+  }
+}
+const r_visible = (r) => r.vis > 0.3;
+
+/* ===================== 9. HUD ===================== */
+const INK = 'rgba(20,16,11,0.62)', CREAM = '#F1E8D6';
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function bar(x, y, w, h, k, fill, icon, flash) {
+  k = clamp(k, 0, 1);
+  ctx.fillStyle = INK; rr(x - h * 1.25, y - 4, w + h * 1.25 + 4, h + 8, (h + 8) / 2); ctx.fill(); // translucent panel
+  ctx.fillStyle = 'rgba(0,0,0,0.45)'; rr(x, y, w, h, h / 2); ctx.fill();
+  if (k > 0) { ctx.fillStyle = flash ? '#C9543A' : fill; rr(x + 2, y + 2, Math.max(h - 4, (w - 4) * k), h - 4, (h - 4) / 2); ctx.fill(); }
+  ctx.strokeStyle = 'rgba(241,232,214,0.35)'; ctx.lineWidth = 1.5; rr(x, y, w, h, h / 2); ctx.stroke();
+  ctx.font = '800 ' + Math.round(h * 0.7) + 'px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = CREAM; ctx.fillText(Math.round(k * 100) + '%', x + w - 8, y + h / 2 + 1);
+  ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = CREAM; icon(x - h * 0.55, y + h / 2, h * 0.5);
+}
+function iconPaw(x, y, s) { ctx.beginPath(); ctx.ellipse(x, y + s * 0.3, s * 0.48, s * 0.4, 0, 0, TAU); ctx.fill(); for (let i = 0; i < 4; i++) { const a = -Math.PI / 2 + (i - 1.5) * 0.55; ctx.beginPath(); ctx.arc(x + Math.cos(a) * s * 0.75, y + Math.sin(a) * s * 0.65, s * 0.2, 0, TAU); ctx.fill(); } }
+function iconBone(x, y, s) { ctx.save(); ctx.translate(x, y); ctx.rotate(-0.7); ctx.fillRect(-s * 0.6, -s * 0.15, s * 1.2, s * 0.3); for (const sx of [-1, 1]) for (const sy of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * s * 0.62, sy * s * 0.2, s * 0.24, 0, TAU); ctx.fill(); } ctx.restore(); }
+// Small sprite in screen space (for HUD badges and edge markers).
+function hudSprite(name, x, y, h, alpha, flip) {
+  const im = IMG[name]; if (!ready(im)) return;
+  const w = h * im.naturalWidth / im.naturalHeight;
+  ctx.globalAlpha = alpha; ctx.setTransform(flip ? -dpr : dpr, 0, 0, dpr, dpr * x, dpr * y);
+  ctx.drawImage(im, -w / 2, -h / 2, w, h);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1;
+}
+function badge(x, y, R, ring, fill) {
+  ctx.fillStyle = fill || INK; ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.fill();
+  ctx.strokeStyle = ring || 'rgba(241,232,214,0.35)'; ctx.lineWidth = ring ? 2.5 : 1.5; ctx.stroke();
+}
+function scentGlyph(x, y, s, alpha) {
+  ctx.strokeStyle = 'rgba(240,231,206,' + alpha + ')'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+  for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(x + k * s * 0.45, y + s * 0.6); ctx.bezierCurveTo(x + k * s * 0.45 - s * 0.35, y + s * 0.15, x + k * s * 0.45 + s * 0.35, y - s * 0.15, x + k * s * 0.45, y - s * 0.6); ctx.stroke(); }
+}
+
+// Edge markers: only for rabbits the wolf senses (seen = rabbit badge, smelled = scent badge), plus the gold den arrow.
+const arrowBuf = [], edge = { x: 0, y: 0, a: 0 };
+function edgePos(sx, sy) {
+  const cx = vw / 2, cy = vh / 2, dx = sx - cx, dy = sy - cy;
+  const m = 44 * U, top = 90 * U, hw = vw / 2 - m, hh = dy < 0 ? vh / 2 - top : vh / 2 - 100 * U; // bottom: stay above the hint bar
+  const k = Math.min(hw / Math.abs(dx || 1e-6), hh / Math.abs(dy || 1e-6));
+  edge.x = cx + dx * k; edge.y = cy + dy * k; edge.a = Math.atan2(dy, dx);
+  if (edge.y > vh - 150 * U && (edge.x < 300 * U || edge.x > vw - 200 * U)) edge.y = vh - 150 * U; // keep clear of joystick and dash button
+}
+function edgeMarker(kind, r, alpha) {
+  const R = 15 * U;
+  ctx.globalAlpha = alpha;
+  ctx.save(); ctx.translate(edge.x, edge.y); ctx.rotate(edge.a);
+  ctx.fillStyle = kind === 'den' ? PAL.gold : 'rgba(241,232,214,0.85)';
+  ctx.beginPath(); ctx.moveTo(R + 10 * U, 0); ctx.lineTo(R + 1 * U, -6 * U); ctx.lineTo(R + 1 * U, 6 * U); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  badge(edge.x, edge.y, R, kind === 'den' ? PAL.gold : null);
+  ctx.globalAlpha = alpha;
+  if (kind === 'den') hudSprite('den', edge.x, edge.y + 1, R * 1.1, alpha);
+  else if (kind === 'seen') hudSprite(r.type + '_rest', edge.x, edge.y, R * 1.5, alpha, true);
+  else scentGlyph(edge.x, edge.y, R * 0.8, 0.9);
+  ctx.globalAlpha = 1;
+}
+
+function renderHUD() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // light by time of day: soft morning haze, warm dusk, then violet
+  const k = game.t / game.day.len;
+  if (k < 0.15) { ctx.fillStyle = 'rgba(255,240,210,' + (0.14 * (1 - k / 0.15)).toFixed(3) + ')'; ctx.fillRect(0, 0, vw, vh); }
+  else if (k > 0.6) { const q = (k - 0.6) / 0.4; ctx.fillStyle = 'rgba(214,120,60,' + (0.24 * q).toFixed(3) + ')'; ctx.fillRect(0, 0, vw, vh); if (q > 0.6) { ctx.fillStyle = 'rgba(50,30,70,' + (0.28 * (q - 0.6) / 0.4).toFixed(3) + ')'; ctx.fillRect(0, 0, vw, vh); } }
+  if (state === 'clear') return;
+  // stamina bars over sensed, running rabbits
+  for (let i = 0; i < rabbits.length; i++) {
+    const r = rabbits[i]; if (!r.alive || r.state === REST || r.vis < 0.5) continue;
+    const x = toSX(r.x), y = toSY(r.y) - r.T.len * 1.05 * vs - 8 - r.hop * 20 * vs;
+    if (x < -40 || x > vw + 40 || y < -20 || y > vh + 20) continue;
+    const w = 40 * U, h = 6 * U, kk = r.stamina / r.maxSt;
+    ctx.globalAlpha = r.vis;
+    ctx.fillStyle = INK; rr(x - w / 2 - 2, y - 2, w + 4, h + 4, h); ctx.fill();
+    ctx.fillStyle = kk > 0.5 ? '#8DA34A' : kk > 0.2 ? '#D5A642' : '#C9543A'; if (kk > 0) { rr(x - w / 2, y, Math.max(h, w * kk), h, h / 2); ctx.fill(); }
+    ctx.globalAlpha = 1;
+  }
+  // edge markers for the 3 nearest sensed rabbits that are off screen (only the required type, if the day names one)
+  arrowBuf.length = 0;
+  const m = 30 * U;
+  for (let i = 0; i < rabbits.length; i++) {
+    const r = rabbits[i]; if (!r.alive || !r.sense || (game.day.req && r.type !== game.day.req)) continue;
+    const sx = toSX(r.x), sy = toSY(r.y);
+    if (sx > m && sx < vw - m && sy > m + 50 * U && sy < vh - m) continue;
+    r._d = Math.hypot(r.x - wolf.x, r.y - wolf.y); arrowBuf.push(r);
+  }
+  arrowBuf.sort((a, b) => a._d - b._d);
+  const placed = [];
+  for (let i = 0; i < arrowBuf.length && placed.length < 3; i++) {
+    const r = arrowBuf[i]; edgePos(toSX(r.x + (r.sense === 1 ? r.jx : 0)), toSY(r.y + (r.sense === 1 ? r.jy : 0)));
+    if (placed.some((p) => Math.hypot(p.x - edge.x, p.y - edge.y) < 40 * U)) continue;
+    placed.push({ x: edge.x, y: edge.y });
+    edgeMarker(r.sense === 2 ? 'seen' : 'scent', r, r.sense === 2 ? 0.9 : 0.55);
+  }
+  if (game.quotaDone) { const sx = toSX(DEN.x), sy = toSY(DEN.y); if (sx < m || sx > vw - m || sy < m || sy > vh - m) { edgePos(sx, sy); edgeMarker('den', null, 1); } }
+
+  // top-left bars
+  const bh = 16 * U, bw = 150 * U, bx = 34 * U, by = 14 * U;
+  bar(bx, by, bw, bh, wolf.stamina / wolf.D.stamina, '#8DA34A', iconPaw, wolf.tired && Math.sin(time * 12) > 0);
+  bar(bx, by + bh + 14 * U, bw, bh, wolf.hunger / HUNGER.max, '#C7843A', iconBone, wolf.hunger < 25 && Math.sin(time * 8) > 0);
+  // quota badges (top center): today's rabbit in a dark badge, dim until caught
+  const q = game.day.quota, R = 17 * U, gap = 42 * U, qx0 = vw / 2 - (q - 1) * gap / 2, qy = 30 * U, qType = game.day.req || 'normal';
+  for (let i = 0; i < q; i++) {
+    const got = i < game.kept, x = qx0 + i * gap;
+    badge(x, qy, R, got ? PAL.gold : null, got ? null : 'rgba(60,50,38,0.5)');
+    hudSprite(qType + '_rest', x, qy + 1, R * 1.55, got ? 1 : 0.45, true);
+  }
+  // sun bar (top right, leaves room for the pause button); pulses after 75% of the day
+  const sw = 130 * U, sh = 14 * U, sx = vw - sw - 78 * U, sy = 18 * U, left = 1 - k;
+  const warn = k > 0.75, pulse = warn ? 0.5 + 0.5 * Math.sin(time * 7) : 0;
+  ctx.fillStyle = INK; rr(sx - 6, sy - 6, sw + 12, sh + 12, (sh + 12) / 2); ctx.fill();
+  if (warn) { ctx.fillStyle = 'rgba(214,100,50,' + (0.2 + 0.4 * pulse).toFixed(3) + ')'; rr(sx - 6, sy - 6, sw + 12, sh + 12, (sh + 12) / 2); ctx.fill(); }
+  ctx.fillStyle = 'rgba(0,0,0,0.45)'; rr(sx, sy, sw, sh, sh / 2); ctx.fill();
+  ctx.fillStyle = warn ? '#D2733A' : PAL.gold; rr(sx + 2, sy + 2, Math.max(sh - 4, (sw - 4) * left), sh - 4, (sh - 4) / 2); ctx.fill();
+  const sunX = sx + sw * left, sunY = sy + sh / 2, sr = 9 * U * (1 + 0.25 * pulse);
+  ctx.fillStyle = warn ? '#D2733A' : '#E9BC56'; ctx.beginPath(); ctx.arc(sunX, sunY, sr, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(30,22,12,0.6)'; ctx.lineWidth = 1.5; ctx.stroke();
+  // wind: arrow points where the wind blows (scent drifts that way)
+  const wcx = sx + sw / 2, wcy = sy + sh + 26 * U, wr = 15 * U, wl = Math.hypot(world.wx, world.wy * ISO), ax = world.wx / wl, ay = world.wy * ISO / wl;
+  badge(wcx, wcy, wr, null);
+  ctx.strokeStyle = CREAM; ctx.fillStyle = CREAM; ctx.lineWidth = 2.2 * U; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(wcx - ax * wr * 0.6, wcy - ay * wr * 0.6); ctx.lineTo(wcx + ax * wr * 0.35, wcy + ay * wr * 0.35); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(wcx + ax * wr * 0.7, wcy + ay * wr * 0.7); ctx.lineTo(wcx + ax * wr * 0.2 - ay * wr * 0.35, wcy + ay * wr * 0.2 + ax * wr * 0.35); ctx.lineTo(wcx + ax * wr * 0.2 + ay * wr * 0.35, wcy + ay * wr * 0.2 - ax * wr * 0.35); ctx.closePath(); ctx.fill();
+  const st = (time * 0.8) % 1; ctx.globalAlpha = 1 - st; ctx.lineWidth = 1.5 * U;
+  ctx.beginPath(); ctx.moveTo(wcx + ax * (wr + 3 + st * 10) - ay * 5, wcy + ay * (wr + 3 + st * 10) + ax * 5); ctx.lineTo(wcx + ax * (wr + 9 + st * 10) - ay * 5, wcy + ay * (wr + 9 + st * 10) + ax * 5); ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  // joystick
+  const showTouch = isTouch || input.usedTouch;
+  if (joy.id !== null) drawJoystick(joy.ox, joy.oy, joy.x, joy.y, 1);
+  else if (showTouch) { const g = joyGhostPos(); drawJoystick(g.x, g.y, g.x, g.y, 0.5); }
+  // dash button
+  const b = dashBtnPos(), rdy = wolf.dashCD <= 0 && wolf.stamina >= DASH.cost * 0.5;
+  ctx.globalAlpha = rdy ? 1 : 0.55;
+  ctx.fillStyle = 'rgba(20,16,11,0.35)'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 8 * U, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(78,54,94,0.88)'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(232,214,240,0.6)'; ctx.lineWidth = 2 * U; ctx.stroke();
+  if (wolf.dashCD > 0) { ctx.fillStyle = 'rgba(10,8,14,0.5)'; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.arc(b.x, b.y, b.r, -Math.PI / 2, -Math.PI / 2 + TAU * (wolf.dashCD / DASH.cooldown)); ctx.closePath(); ctx.fill(); }
+  ctx.fillStyle = CREAM; ctx.beginPath();
+  for (let i = 0; i < 16; i++) { const a = -0.4 + i * Math.PI / 8, r2 = i % 2 ? b.r * 0.2 : b.r * 0.48; ctx.lineTo(b.x + Math.cos(a) * r2, b.y + Math.sin(a) * r2); }
+  ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+function drawJoystick(ox, oy, x, y, alpha) {
+  const R = joy.R * U * 1.35, kr = 26 * U;
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = 'rgba(20,16,11,0.28)'; ctx.beginPath(); ctx.arc(ox, oy, R, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(241,232,214,0.6)'; ctx.lineWidth = 2.5 * U; ctx.stroke();
+  ctx.fillStyle = 'rgba(241,232,214,0.82)'; ctx.beginPath(); ctx.arc(x, y, kr, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(30,22,12,0.35)'; ctx.lineWidth = 1.5 * U; ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+/* ===================== 10. SCREENS (DOM) ===================== */
+const ui = document.getElementById('ui');
+const pauseBtn = document.getElementById('pauseBtn');
+let toastTimer = 0;
+function toast(msg, sec) { toastEl.textContent = msg; toastEl.classList.add('show'); toastTimer = sec; }
+function hideToast() { toastEl.classList.remove('show'); toastTimer = 0; }
+pauseBtn.addEventListener('click', () => { SFX.click(); pauseGame(); });
+
+function wolfName(id) { return t('w_' + id); }
+function quotaText(day) { return day.req ? t('quotaReq', { n: day.quota, type: t('r_' + day.req) }) : t('quotaAny', { n: day.quota }); }
+
+function setState(s) {
+  state = s;
+  pauseBtn.style.display = s === 'play' ? 'block' : 'none';
+  if (s !== 'play' && s !== 'catch') hideToast();
+  if (s !== 'play') showHint('');
+  renderScreen();
+}
+
+function renderScreen() {
+  document.documentElement.lang = lang;
+  document.getElementById('rotateTxt').textContent = t('rotate');
+  document.title = t('title');
+  let h = '';
+  if (state === 'title') {
+    const card = (id) => {
+      let days = '';
+      for (let d = 1; d <= 5; d++) {
+        const locked = d > (save.unlocked[id] || 1), done = d <= (save.cleared[id] || 0);
+        days += `<button class="day${done ? ' done' : ''}" data-act="day" data-wolf="${id}" data-day="${d - 1}" ${locked ? 'disabled' : ''}>${d}</button>`;
+      }
+      return `<div class="card"><div class="row"><canvas data-portrait="${id}" width="192" height="128"></canvas><div><h3>${wolfName(id)}</h3><div class="desc">${t('wd_' + id)}</div></div></div><div class="sense"><span>${t('sight')} <i>${dots(SENSE_DOTS[id][0])}</i></span><span>${t('smell')} <i>${dots(SENSE_DOTS[id][1])}</i></span></div><div class="days">${days}</div></div>`;
+    };
+    const langBtn = (l, label) => `<button class="chip${lang === l ? ' on' : ''}" data-act="lang" data-lang="${l}">${label}</button>`;
+    h = `<div class="screen" id="title" style="background-image:url(${ASSETS.cover})">
+      <div class="ttop"><div class="logo"><h1>${t('title')}</h1><div class="sub">${t('subtitle')}</div></div>
+      <div class="opts">${langBtn('zh', '中文')}${langBtn('en', 'EN')}${langBtn('ja', '日本語')}<button class="chip" data-act="mute">${t('sound')}: ${save.mute ? t('off') : t('on')}</button></div></div>
+      <div class="cards">${card('scar')}${card('ahui')}</div></div>`;
+  } else if (state === 'intro') {
+    const day = DAYS[game.wolfId][game.dayIdx], f = FEATURED[game.wolfId][game.dayIdx];
+    h = `<div class="screen dim"><div class="panel"><h2>${t('introTitle', { wolf: wolfName(game.wolfId), d: game.dayIdx + 1 })}</h2>
+      <div class="quota">${quotaText(day)}</div>
+      <div class="intro-row"><canvas data-rabbit="${f}" width="240" height="160"></canvas><div style="text-align:left"><div class="tipline">${t('featured')}</div><b>${t('r_' + f)}</b><div class="tipline">${t('rd_' + f)}</div></div></div>
+      <p class="tipline">${t('introTip')}</p>
+      <button class="btn" data-act="go" data-default>${t('go')}</button></div></div>`;
+  } else if (state === 'catch') {
+    const r = game.catchR, ok = countsForQuota(r);
+    h = `<div class="screen dim"><div class="panel"><h2>${t('caught', { name: t('r_' + r.type) })}</h2>
+      ${ok ? '' : `<p>${t('notTarget')}</p>`}
+      <div class="catchbtns"><button class="btn org" data-act="eat" ${ok ? '' : 'data-default'}>${t('eat')}<small>${t('eatSub', { n: HUNGER.eat })}</small></button>
+      <button class="btn" data-act="keep" ${ok ? 'data-default' : 'disabled'}>${t('keep')}<small>${t('keepSub')}</small></button></div>
+      <div class="timer"><i id="catchTimer"></i></div></div></div>`;
+  } else if (state === 'pause') {
+    h = `<div class="screen dim"><div class="panel"><h2>${t('paused')}</h2>
+      <button class="btn" data-act="resume" data-default>${t('resume')}</button><br>
+      <button class="btn alt" data-act="restart">${t('restart')}</button><button class="btn alt" data-act="title">${t('toTitle')}</button><br>
+      <button class="chip" data-act="mute">${t('sound')}: ${save.mute ? t('off') : t('on')}</button> <button class="chip" data-act="cone">${t('cone')}: ${save.cone !== false ? t('on') : t('off')}</button></div></div>`;
+  } else if (state === 'fail') {
+    const day = game.day, why = game.failReason === 'sunset' && game.quotaDone ? 'notHome' : game.failReason;
+    h = `<div class="screen dim"><div class="panel"><h2>${t('fail_' + game.failReason)}</h2>
+      <div class="quota">${t('failCount', { k: game.kept, q: day.quota })}</div>
+      ${day.req ? `<p>${t('failReq', { type: t('r_' + day.req) })}</p>` : ''}
+      ${game.eaten ? `<p>${t('failEaten', { n: game.eaten })}</p>` : ''}
+      <p>${t('failWhy_' + why)}</p><p class="tipline">${t('failSub')}</p>
+      <button class="btn" data-act="restart" data-default>${t('retry')}</button><button class="btn alt" data-act="title">${t('toTitle')}</button></div></div>`;
+  } else if (state === 'clear') {
+    const last = game.dayIdx >= 4;
+    h = `<div class="screen" style="align-items:flex-end;padding-bottom:14px"><div class="panel"><h2>${t('clear', { d: game.dayIdx + 1 })}</h2>
+      ${last ? `<p>${t('allDone', { wolf: wolfName(game.wolfId) })}</p>` : ''}
+      ${last ? '' : `<button class="btn" data-act="next" data-default>${t('next')}</button>`}<button class="btn alt" data-act="title" ${last ? 'data-default' : ''}>${t('toTitle')}</button></div></div>`;
+  }
+  ui.innerHTML = h;
+  ui.querySelectorAll('canvas[data-portrait]').forEach((c) => portrait(c, c.dataset.portrait));
+  ui.querySelectorAll('canvas[data-rabbit]').forEach((c) => rabbitPortrait(c, c.dataset.rabbit));
+}
+const SENSE_DOTS = { scar: [5, 2], ahui: [3, 5] }; // sight, smell (1-5) for the select cards
+const dots = (n) => '●'.repeat(n) + '○'.repeat(5 - n);
+function drawFit(g, name, cx, bottom, h, flip) { // sprite into a small DOM canvas, standing on `bottom`
+  const im = IMG[name]; if (!ready(im)) return;
+  const w = h * im.naturalWidth / im.naturalHeight;
+  g.save(); g.translate(cx, bottom); if (flip) g.scale(-1, 1); g.drawImage(im, -w / 2, -h, w, h); g.restore();
+}
+function portrait(c, id) {
+  const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
+  g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(c.width / 2, c.height - 14, c.width * 0.36, 9, 0, 0, TAU); g.fill();
+  drawFit(g, id + '_idle', c.width / 2 + (id === 'ahui' ? 18 : 0), c.height - 12, c.height * 0.8, false);
+  if (id === 'ahui') for (let i = 0; i < 2; i++) drawFit(g, i ? 'pup_stand' : 'pup_sit', 26 + i * 34, c.height - 8, c.height * 0.36, false);
+}
+function rabbitPortrait(c, type) {
+  const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
+  g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(c.width / 2, c.height - 16, c.width * 0.3, 9, 0, 0, TAU); g.fill();
+  drawFit(g, type + '_rest', c.width / 2, c.height - 12, c.height * 0.78, false);
+}
+
+ui.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  audioInit(); SFX.click();
+  const act = b.dataset.act;
+  if (act === 'lang') { lang = b.dataset.lang; save.lang = lang; writeSave(); renderScreen(); }
+  else if (act === 'mute') { save.mute = !save.mute; writeSave(); renderScreen(); }
+  else if (act === 'cone') { save.cone = save.cone === false; writeSave(); renderScreen(); }
+  else if (act === 'day') {
+    if (isTouch) { try { const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); } catch (err) { /* ignore */ }
+      try { const p = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); if (p && p.catch) p.catch(() => {}); } catch (err) { /* ignore */ } }
+    initDay(b.dataset.wolf, +b.dataset.day); // the new day is fully set up behind the briefing
+    setState('intro');
+  }
+  else if (act === 'go') startDay(game.wolfId, game.dayIdx);
+  else if (act === 'eat') resolveCatch('eat');
+  else if (act === 'keep') resolveCatch('keep');
+  else if (act === 'resume') resumeGame();
+  else if (act === 'restart') startDay(game.wolfId, game.dayIdx);
+  else if (act === 'title') setState('title');
+  else if (act === 'next') { initDay(game.wolfId, game.dayIdx + 1); setState('intro'); }
+});
+
+/* ===================== 11. MAIN LOOP ===================== */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; time += dt;
+  if (toastTimer > 0) { toastTimer -= dt; if (toastTimer <= 0) hideToast(); }
+  if (state === 'play') updatePlay(dt);
+  else if (state === 'catch') {
+    game.catchT -= dt;
+    const bar = document.getElementById('catchTimer'); if (bar) bar.style.width = clamp(game.catchT / 3, 0, 1) * 100 + '%';
+    if (game.catchT <= 0) resolveCatch(countsForQuota(game.catchR) ? 'keep' : 'eat');
+  } else if (state === 'clear') game.clearT += dt;
+  if (state !== 'title' && world) {
+    renderWorld();
+    if (game.day) renderHUD();
+  } else {
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#2a241b'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  requestAnimationFrame(frame);
+}
+
+loadSave();
+lang = save.lang || ((navigator.language || 'en').toLowerCase().startsWith('zh') ? 'zh' : (navigator.language || '').toLowerCase().startsWith('ja') ? 'ja' : 'en');
+resize();
+setState('title');
+requestAnimationFrame(frame);
+/*TEST_HOOK*/
+window.WD = { get world() { return world; }, joy, cam, step(dt, n) { for (let i = 0; i < n && state === 'play'; i++) { time += dt; updatePlay(dt); } return state; }, input, keys, game, wolf, get rabbits() { return rabbits; }, get hint() { return hintShown; }, startDay, setState, get state() { return state; }, RABBITS, EXHAUST, FLEE, REST, ALERT, senseRabbit, get imgLeft() { return imgLeft; }, toScreen(x, y) { return { x: toSX(x), y: toSY(y) }; }, get vs() { return vs; } };
+/*END_TEST_HOOK*/
+</script>
+</body>
+</html>

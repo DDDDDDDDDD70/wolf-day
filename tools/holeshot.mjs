@@ -1,0 +1,10 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const p = await b.newPage({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 });
+const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
+await p.goto('http://127.0.0.1:8765/index.test.html'); await new Promise((r) => setTimeout(r, 500));
+await p.evaluate(() => { WD.startDay('ahui', 2); WD.setState('play'); const h = WD.world.holes[0]; WD.wolf.x = h.x - 120; WD.wolf.y = h.y + 60; WD.rabbits.forEach((o) => { o.x += 3000; }); });
+await new Promise((r) => setTimeout(r, 600));
+await p.screenshot({ path: '/workspace/wolf-day/game/shots/m17-burrow.png' });
+console.log('errors', errs);
+await b.close();

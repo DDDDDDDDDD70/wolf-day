@@ -1,0 +1,12 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'zh-CN' })).newPage();
+const errs = []; p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); }); p.on('pageerror', (e) => errs.push('PE ' + e.message + ' ' + e.stack));
+await p.goto('http://127.0.0.1:8765/index.test.html'); await p.waitForFunction(() => window.WD && WD.imgLeft === 0); await p.waitForTimeout(300);
+await p.screenshot({ path: '/tmp/wdshot/title.png' });
+await p.tap('[data-act=day][data-wolf=ahui][data-day="0"]'); await p.waitForTimeout(300);
+await p.screenshot({ path: '/tmp/wdshot/intro.png' });
+await p.tap('[data-act=go]'); await p.waitForTimeout(1500);
+await p.screenshot({ path: '/tmp/wdshot/play.png' });
+console.log(errs.join('\n') || 'no errors', await p.evaluate(() => WD.state));
+await b.close();
