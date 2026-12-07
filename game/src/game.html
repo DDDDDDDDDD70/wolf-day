@@ -978,6 +978,7 @@ function resolveCatch(choice) {
   if (choice === 'carry') { wolf.carry = r.type; game.flags.carried = true; }
   else { wolf.hunger = Math.min(HUNGER.max, wolf.hunger + HUNGER.eat); game.eaten++; life.tot.eaten++; SFX.eat(); }
   game.catchR = null;
+  joy.id = null; btnPtr.clear(); wolf.v = 0;
   setState('play');
 }
 

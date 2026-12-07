@@ -147,6 +147,36 @@ await run('mobile', { viewport: { width: 844, height: 390 }, deviceScaleFactor: 
   // ---- carry home, deliver, task done ----
   await page.evaluate(() => WD.resolveCatch('carry'));
   check('carry: the wolf holds the hare and the button becomes Drop', await page.evaluate(() => WD.wolf.carry && WD.ctxMode() === 'drop'));
+  
+  // ---- REGRESSION: carry home clears joystick so wolf doesn't auto-walk ----
+  const carryBug = await page.evaluate(() => {
+    H.park(); const s = H.clearSpot(); H.place(s.x, s.y, 0); WD.wolf.carry = null;
+    H.put(110, 0, WD.EXHAUST); WD.rabbits[0].timer = 3;
+    H.stick(0, 1); WD.step(1 / 60, 50); // catch while joystick is held
+    if (WD.state !== 'catch') return { err: 'did not catch', state: WD.state };
+    const x0 = WD.wolf.x;
+    // simulate carry choice while joystick touch is still "active" (not released)
+    WD.resolveCatch('carry');
+    // step forward without releasing joystick - wolf should NOT move
+    WD.step(1 / 60, 60);
+    H.release();
+    return { carry: WD.wolf.carry, v: Math.round(WD.wolf.v), dx: Math.round(WD.wolf.x - x0), joyId: WD.joy.id };
+  });
+  check('REGRESSION: choosing carry clears joystick, wolf stops (no auto-walk bug)', carryBug.carry && carryBug.v === 0 && Math.abs(carryBug.dx) < 10 && carryBug.joyId === null, carryBug);
+  
+  // also test 'eat' choice clears joystick
+  const eatBug = await page.evaluate(() => {
+    H.park(); const s = H.clearSpot(); H.place(s.x, s.y, 0); WD.wolf.carry = null;
+    H.put(110, 0, WD.EXHAUST); WD.rabbits[0].timer = 3;
+    H.stick(0, 1); WD.step(1 / 60, 50);
+    if (WD.state !== 'catch') return { err: 'did not catch' };
+    const x0 = WD.wolf.x;
+    WD.resolveCatch('eat');
+    WD.step(1 / 60, 60);
+    H.release();
+    return { v: Math.round(WD.wolf.v), dx: Math.round(WD.wolf.x - x0), joyId: WD.joy.id };
+  });
+  check('REGRESSION: choosing eat also clears joystick', eatBug.v === 0 && Math.abs(eatBug.dx) < 10 && eatBug.joyId === null, eatBug);
   await page.evaluate(() => { H.place(2400 + 250, 2400 + 150, Math.PI); WD.step(1 / 60, 20); WD.cam.x = WD.wolf.x; WD.cam.y = WD.wolf.y; });
   await shot(page, '07-carry-home');
   const dl = await page.evaluate(() => { H.place(2400, 2400 + 140, -Math.PI / 2); H.stick(-Math.PI / 2, 0.6); WD.step(1 / 60, 60); H.release(); return { st: WD.state, k: WD.game.delivered, carry: WD.wolf.carry }; });
